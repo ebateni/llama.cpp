@@ -14,6 +14,7 @@
 #     2. iq      — 10 deterministic short questions, substring-scored  (x/10)
 #     3. cookie  — open-ended greedy generation, coherence vs baseline
 #     4. needle  — needle-in-haystack recall over a 1k-token prompt
+#     5. ppl     — llama-perplexity over a text file (opt-in: --ppl-file <wiki.test.raw>)
 #
 #   Rationale: more than one past optimization on this fork produced *plausible*
 #   text and fully normal llama-bench numbers while silently being wrong (stale
@@ -48,6 +49,8 @@
 #   REPS=1 ./llama.cpp-build-and-test.sh --no-build --only-perf --split row --hex-profile 3
 #                                                     # per-NSP op profile + FENCE/L2FLUSH
 #                                                     # trace of the PP bench -> $OUTDIR/profile/
+#   REPS=1 ./llama.cpp-build-and-test.sh --no-build --only-perf --split row --hex-profile-tg 3
+#                                                     # same for the TG bench (decode) -> <label>-tg.log.gz
 #   CORES=1,4 AB_VAR=GGML_HEXAGON_FA_SPLIT AB=0,1 ./llama.cpp-build-and-test.sh --test-ops FLASH_ATTN_EXT
 #                                                     # test-backend-ops -b HTP0 on the device per cores x A/B
 #                                                     # value (row split); no model runs -> testops.tsv
@@ -165,6 +168,11 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
                                         # size. Default: single value, no sweep.
 : "${BATCH:=}"                          # llama-bench -b (batch size); empty = llama-bench default
 : "${REPS:=5}"                 # llama-bench -r (matches llama-bench's native default)
+: "${PPL_FILE:=}"              # host text pushed to $PPL_DEV when absent (e.g. wiki.test.raw)
+: "${PPL_DEV:=/data/local/tmp/wiki.test.raw}"
+: "${PPL_CHUNKS:=100}"         # llama-perplexity --chunks (-1 = whole file)
+: "${PPL_CTX:=512}"
+: "${PPL_TMO:=3600}"           # ppl timeout (s) per configuration
 : "${QTMO:=90}"                # iq/cookie timeout (s); +30s per 4GB of model, needle +60s
 : "${PUSH_RESULTS:=0}"         # --push-results: git commit $OUTDIR + push at the end
 : "${PUSH_ONLY:=}"             # --push-only <dir>: only commit + push an existing run dir (no device)
@@ -177,6 +185,10 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
                                # 4000-line tail). TG runs unprofiled. Profiling
                                # distorts PP t/s: use REPS=1 and take clean
                                # numbers from a separate run with HEX_PROFILE=0.
+: "${HEX_PROFILE_TG:=0}"       # --hex-profile-tg N: same for the TG bench; full TG
+                               # stderr in $OUTDIR/profile/<label>-tg.log. TG t/s
+                               # is distorted (host prints per op).
+: "${TG_PROF_N:=32}"           # TG tokens (-n) while the TG bench is profiled
 # Accept the actual runtime environment-variable names. The shorter aliases
 # remain supported for backward compatibility.
 #
@@ -218,7 +230,7 @@ MODELS=$(for spec in $MODELS; do printf '%s ' "$(printf '%s' "$spec" | sed -E 's
 MODELS=${MODELS% }
 
 # Phase switches.
-DO_BUILD=1; DO_DEPLOY=1; DO_BENCH=1; DO_IQ=1; DO_COOKIE=1; DO_NEEDLE=1; DO_RUN=1
+DO_BUILD=1; DO_DEPLOY=1; DO_BENCH=1; DO_IQ=1; DO_COOKIE=1; DO_NEEDLE=1; DO_RUN=1; DO_PPL=0
 REBOOT_BEFORE_TEST=0
 
 # Wipe $PKG_DEV on the device before pushing. Off by default because a full
@@ -237,7 +249,12 @@ while [ $# -gt 0 ]; do
     --no-iq)      DO_IQ=0 ;;
     --no-cookie)  DO_COOKIE=0 ;;
     --no-needle)  DO_NEEDLE=0 ;;
-    --no-run)     DO_DEPLOY=0; DO_BENCH=0; DO_IQ=0; DO_COOKIE=0; DO_NEEDLE=0 ;;
+    --ppl)        DO_PPL=1 ;;
+    --ppl-file)   PPL_FILE=$2; DO_PPL=1; shift ;;
+    --ppl-file=*) PPL_FILE=${1#--ppl-file=}; DO_PPL=1 ;;
+    --ppl-chunks) PPL_CHUNKS=$2; shift ;;
+    --ppl-chunks=*) PPL_CHUNKS=${1#--ppl-chunks=} ;;
+    --no-run)     DO_DEPLOY=0; DO_BENCH=0; DO_IQ=0; DO_COOKIE=0; DO_NEEDLE=0; DO_PPL=0 ;;
     --clean)      DO_CLEAN=1 ;;
     --android)    PLATFORM=android ;;
     --device)     DEVICE=$2; shift ;;
@@ -253,6 +270,8 @@ while [ $# -gt 0 ]; do
     --test-ops=*) TEST_OPS=${1#--test-ops=} ;;
     --hex-profile) HEX_PROFILE=$2; shift ;;
     --hex-profile=*) HEX_PROFILE=${1#--hex-profile=} ;;
+    --hex-profile-tg) HEX_PROFILE_TG=$2; shift ;;
+    --hex-profile-tg=*) HEX_PROFILE_TG=${1#--hex-profile-tg=} ;;
     --memory-interval) MEMORY_INTERVAL=$2; shift ;;
     --memory-interval=*) MEMORY_INTERVAL=${1#--memory-interval=} ;;
     --allow-concurrent) KILL_CONCURRENT=0 ;;
@@ -444,6 +463,13 @@ do_deploy() {
       || die "missing model on device: $MODELS_DEV/$m.gguf"
   done
   $ADB shell "[ -f $PROMPT_DEV ]" || die "missing prompt on device: $PROMPT_DEV"
+  if [ "$DO_PPL" = 1 ]; then
+    $ADB shell "[ -f $PKG_DEV/bin/llama-perplexity ]" || die "deploy incomplete: llama-perplexity missing on device"
+    if [ -n "$PPL_FILE" ]; then
+      $ADB shell "[ -f $PPL_DEV ]" || $ADB push "$PPL_FILE" "$PPL_DEV" >/dev/null || die "ppl text push failed"
+    fi
+    $ADB shell "[ -f $PPL_DEV ]" || die "missing ppl text on device: $PPL_DEV (use --ppl-file <wiki.test.raw>)"
+  fi
 
   say "${G}deploy ok${N}"
 }
@@ -480,13 +506,21 @@ BENCH=\$PKG/bin/llama-bench
 COMP=\$PKG/bin/llama-completion
 MODELS=$MODELS_DEV
 PROMPT=$PROMPT_DEV
+PPLBIN=\$PKG/bin/llama-perplexity
+PPL_TEXT=$PPL_DEV
+PPL_CHUNKS=$PPL_CHUNKS
+PPL_CTX=$PPL_CTX
+PPL_TMO=$PPL_TMO
 CTX=$CTX
 PP_TOKENS=$PP_TOKENS
 BATCH=$BATCH
 AB_VAR="$AB_VAR"   # name of the env var being A/B-swept this run (may be empty)
 HEX_PROFILE=$HEX_PROFILE   # GGML_HEXAGON_PROFILE for the PP bench (0 = off)
 PROF_FILE=/data/local/tmp/bench_pp_prof.txt
-# profenv — extra env for the PP bench only (TG stays unprofiled). Skipped when
+HEX_PROFILE_TG=$HEX_PROFILE_TG   # GGML_HEXAGON_PROFILE for the TG bench (0 = off)
+TG_PROF_FILE=/data/local/tmp/bench_tg_prof.txt
+TG_N=$([ "$HEX_PROFILE_TG" != 0 ] && echo "$TG_PROF_N" || echo 256)
+# profenv/tgprofenv — extra env for the PP/TG bench. Skipped when
 # GGML_HEXAGON_PROFILE is itself the A/B variable (hexenv emits it then).
 profenv() {
   [ "\$HEX_PROFILE" != 0 ] && [ "\$AB_VAR" != "GGML_HEXAGON_PROFILE" ] && \
@@ -497,6 +531,10 @@ prof_on() {
   [ "\$HEX_PROFILE" != 0 ] && return 0
   [ "\$AB_VAR" = "GGML_HEXAGON_PROFILE" ] && [ "\${AB_VAL:-0}" != 0 ] && return 0
   return 1
+}
+tgprofenv() {
+  [ "\$HEX_PROFILE_TG" != 0 ] && [ "\$AB_VAR" != "GGML_HEXAGON_PROFILE" ] && \
+    printf '%s=%s ' GGML_HEXAGON_PROFILE "\$HEX_PROFILE_TG"
 }
 
 # --- Hexagon runtime environment -------------------------------------------
@@ -830,7 +868,7 @@ case "\$CMD" in
     tg_err=/data/local/tmp/bench_tg_err.txt
     tg_fifo=/data/local/tmp/bench_tg_err.fifo
 
-    rm -f "\$tg_out" "\$tg_err" "\$tg_fifo"
+    rm -f "\$tg_out" "\$tg_err" "\$tg_fifo" "\$TG_PROF_FILE"
 
     mkfifo "\$tg_fifo" || {
       echo \
@@ -839,19 +877,24 @@ case "\$CMD" in
       exit 1
     }
 
-    grep -v 'COMM-DIAG' < "\$tg_fifo" |
-      tee "\$tg_err.verbose" |
-      tail -n 4000 > "\$tg_err" &
+    if [ "\$HEX_PROFILE_TG" != 0 ]; then
+      cat < "\$tg_fifo" > "\$TG_PROF_FILE" &
+    else
+      grep -v 'COMM-DIAG' < "\$tg_fifo" |
+        tee "\$tg_err.verbose" |
+        tail -n 4000 > "\$tg_err" &
+    fi
 
     tg_filter_pid=\$!
 
-    env \$(hexenv) setsid -w "\$BENCH" \
+    env \$(hexenv) \$(tgprofenv) setsid -w "\$BENCH" \
       -m "\$MODELS/\$m.gguf" \
       \$(devargslash \$n \$sp) \
       \$(smode \$n \$sp) \
+      \$([ "\$HEX_PROFILE_TG" != 0 ] && echo "-v") \
       -ngl 99 \
       -p 0 \
-      -n 256 \
+      -n \$TG_N \
       -ub "\$ub" \
       -d "\$tg_depth" \
       \$([ -n "\$BATCH" ] && echo "-b \$BATCH") \
@@ -863,10 +906,14 @@ case "\$CMD" in
 
     wait "\$tg_filter_pid" 2>/dev/null || true
     rm -f "\$tg_fifo"
+    if [ "\$HEX_PROFILE_TG" != 0 ]; then
+      grep -v -e 'COMM-DIAG' -e 'profile-op' -e 'trace-evt' "\$TG_PROF_FILE" |
+        tail -n 4000 > "\$tg_err"
+    fi
 
     tg=\$(
-      awk -F'|' '
-        /tg256/ {
+      awk -F'|' -v pat="tg\$TG_N" '
+        index(\$0, pat) {
           field = \$(NF - 1)
           gsub(/^[[:space:]]+/, "", field)
           gsub(/[[:space:]]+\$/, "", field)
@@ -978,6 +1025,19 @@ The opposite of \\"hot\\" is"; E="cold" ;;
     case "\$out" in *"$NEEDLE"*) echo "NEEDLE=PASS" ;; *) echo "NEEDLE=FAIL" ;; esac
     ;;
 
+  # ppl <model> <cores> <split> <abval>
+  #   Emits: the last lines of llama-perplexity, then "PPL=<final estimate>"
+  ppl)
+    m=\$1; n=\$2; sp=\$3; ab=\$4
+    GGML_HEXAGON_DEVICES=\$(hexdevices \$n \$sp)
+    set_scatter "\$sp"
+    set_ab "\$ab"
+    out=\$(timeout \$PPL_TMO env \$(hexenv) setsid -w \$PPLBIN -m \$MODELS/\$m.gguf \$(devarg \$n \$sp) \$(smode \$n \$sp) \\
+            -c \$PPL_CTX -ngl 99 -f \$PPL_TEXT --chunks \$PPL_CHUNKS 2>&1 | tr -d '\r')
+    printf '%s\n' "\$out" | tail -n 5
+    echo "PPL=\$(printf '%s\n' "\$out" | sed -n 's/.*Final estimate: PPL = \([0-9.]*\).*/\1/p' | tail -n 1)"
+    ;;
+
   # testops <cores> <abval> <op> [pattern]
   #   Runs test-backend-ops against the (row-grouped) HTP0 device vs CPU.
   #   Emits the tool's output plus "TESTOPS_RC=<rc>".
@@ -996,7 +1056,7 @@ The opposite of \\"hot\\" is"; E="cold" ;;
     ) 2>&1 | tr -d '\r'
     ;;
 
-  *) echo "usage: llama.cpp-build-and-test-dev.sh <bench|iq|cookie|needle> <model> <cores> <split> <abval> [ubatch] | testops <cores> <abval> <op> [pattern]" >&2; exit 2 ;;
+  *) echo "usage: llama.cpp-build-and-test-dev.sh <bench|iq|cookie|needle|ppl> <model> <cores> <split> <abval> [ubatch] | testops <cores> <abval> <op> [pattern]" >&2; exit 2 ;;
 esac
 DEVEOF
 
@@ -1318,11 +1378,13 @@ pull_verbose() {
 pull_profile() {
   local label=$1 action=$2
   [ "$action" = "bench" ] || return 0
-  [ "$HEX_PROFILE" != 0 ] || [ "$AB_VAR" = "GGML_HEXAGON_PROFILE" ] || return 0
-  local dir="$OUTDIR/profile" dst
+  [ "$HEX_PROFILE" != 0 ] || [ "$HEX_PROFILE_TG" != 0 ] || [ "$AB_VAR" = "GGML_HEXAGON_PROFILE" ] || return 0
+  local dir="$OUTDIR/profile" dst src sfx
   mkdir -p "$dir"
-  dst="$dir/$(mem_safe_label "$label").log"
-  if $ADB pull /data/local/tmp/bench_pp_prof.txt "$dst" >/dev/null 2>&1; then
+  for src in bench_pp_prof bench_tg_prof; do
+  sfx=; [ "$src" = bench_tg_prof ] && sfx=-tg
+  dst="$dir/$(mem_safe_label "$label")$sfx.log"
+  if $ADB pull /data/local/tmp/$src.txt "$dst" >/dev/null 2>&1; then
     local nl; nl=$(wc -l < "$dst" 2>/dev/null | tr -d ' ')
     # gzip so profiles stay far below GitHub's 100 MB per-file limit
     gzip -9f "$dst" && dst="$dst.gz"
@@ -1330,9 +1392,10 @@ pull_profile() {
     if [ "$(wc -c < "$dst")" -gt 94000000 ]; then
       split -b 90m -d -a 2 "$dst" "$dst.part" && rm -f "$dst" && dst="$dst.part*"
     fi
-    say "    ${C}profile[$label]: $nl lines -> $dst${N}" >&2
+    say "    ${C}profile[$label$sfx]: $nl lines -> $dst${N}" >&2
   fi
-  $ADB shell "rm -f /data/local/tmp/bench_pp_prof.txt" >/dev/null 2>&1 || true
+  $ADB shell "rm -f /data/local/tmp/$src.txt" >/dev/null 2>&1 || true
+  done
 }
 
 monitored_dev() {
@@ -1431,6 +1494,7 @@ write_run_config() {
     printf 'MODELS=%q\n' "$MODELS"
     printf 'REPS=%q\n' "$REPS"
     printf 'HEX_PROFILE=%q\n' "$HEX_PROFILE"
+    printf 'HEX_PROFILE_TG=%q\n' "$HEX_PROFILE_TG"
     printf 'PP_DEPTH=%q\n' "$PP_DEPTH"
     printf 'TG_DEPTH=%q\n' "$TG_DEPTH"
     printf 'PP_TOKENS=%q\n' "$PP_TOKENS"
@@ -1446,6 +1510,7 @@ write_run_config() {
     printf 'DO_IQ=%q\n' "$DO_IQ"
     printf 'DO_COOKIE=%q\n' "$DO_COOKIE"
     printf 'DO_NEEDLE=%q\n' "$DO_NEEDLE"
+    printf 'DO_PPL=%q\n' "$DO_PPL"
     printf 'DO_PP=%q\n' "${DO_PP:-1}"
     printf 'DO_TG=%q\n' "${DO_TG:-1}"
 
@@ -1466,7 +1531,7 @@ write_run_config() {
     env |
       LC_ALL=C sort |
       grep -E \
-        '^(ADB_SERIAL|AB|AB_VAR|CORES|SPLITS|UBATCH|MODELS|REPS|PP_DEPTH|TG_DEPTH|CTX|COLLECT_MEMORY|MEMORY_INTERVAL|HEX_PROFILE|GGML_|LLAMA_|HEXAGON_|CDSP|ADSP_)=' \
+        '^(ADB_SERIAL|AB|AB_VAR|CORES|SPLITS|UBATCH|MODELS|REPS|PP_DEPTH|TG_DEPTH|CTX|COLLECT_MEMORY|MEMORY_INTERVAL|HEX_PROFILE|HEX_PROFILE_TG|TG_PROF_N|GGML_|LLAMA_|HEXAGON_|CDSP|ADSP_)=' \
       || true
 
     echo
@@ -1878,12 +1943,15 @@ else
 echo "pp-depth: $PP_DEPTH      tg-depth: $TG_DEPTH"
 fi)"
   if [ "$HEX_PROFILE" != 0 ]; then
-    say "profile  : GGML_HEXAGON_PROFILE=$HEX_PROFILE on PP bench (+ -v); full logs -> $OUTDIR/profile/  (PP t/s distorted; TG unprofiled)"
+    say "profile  : GGML_HEXAGON_PROFILE=$HEX_PROFILE on PP bench (+ -v); full logs -> $OUTDIR/profile/  (PP t/s distorted)"
+  fi
+  if [ "$HEX_PROFILE_TG" != 0 ]; then
+    say "profile  : GGML_HEXAGON_PROFILE=$HEX_PROFILE_TG on TG bench (+ -v, -n $TG_PROF_N); full logs -> $OUTDIR/profile/*-tg.log.gz  (TG t/s distorted)"
   fi
   say "outdir   : $OUTDIR"
   say ""
 
-  printf 'model\tcores\tsplit\tab\tubatch\tpp_tokens\tpp_ts\ttg_ts\tiq\tneedle\tcookie_ok\tdepth\n' > "$TSV"
+  printf 'model\tcores\tsplit\tab\tubatch\tpp_tokens\tpp_ts\ttg_ts\tiq\tneedle\tcookie_ok\tdepth\tppl\n' > "$TSV"
 
   # If no A/B var is configured, run the loop body once with a placeholder value.
   local ab_values="$AB"; [ -z "$AB_VAR" ] && ab_values="-"
@@ -1972,7 +2040,7 @@ fi)"
         IFS=,; for abv in $ab_values; do IFS=$IFSB
 
           # --- quality checks: independent of ubatch, so measured once -------
-          local iq="-" needle="-" cookie_ok="-" cookie_txt=""
+          local iq="-" needle="-" cookie_ok="-" cookie_txt="" ppl="-"
           begin_row_recovery_window
           if [ "$DO_IQ" = 1 ]; then
             local iq_raw; iq_raw=$(monitored_dev "iq_${model}_${n}c_${sp}_ab${abv}${depth_tag}" llama-completion iq "$model" "$n" "$sp_dev" "$abv")
@@ -1993,6 +2061,12 @@ fi)"
           if [ "$DO_NEEDLE" = 1 ]; then
             needle=$(monitored_dev "needle_${model}_${n}c_${sp}_ab${abv}${depth_tag}" llama-completion needle "$model" "$n" "$sp_dev" "$abv" | sed -n 's/^NEEDLE=//p')
             [ -z "$needle" ] && needle="ERR"
+          fi
+          if [ "$DO_PPL" = 1 ]; then
+            local ppl_raw; ppl_raw=$(monitored_dev "ppl_${model}_${n}c_${sp}_ab${abv}${depth_tag}" llama-perplexity ppl "$model" "$n" "$sp_dev" "$abv")
+            printf '%s\n' "$ppl_raw" > "$(unique_log_path "$LOGS/ppl_${model}_${n}c_${sp}_ab${abv}${depth_tag}.txt")"
+            ppl=$(printf '%s\n' "$ppl_raw" | sed -n 's/^PPL=//p')
+            [ -z "$ppl" ] && ppl="ERR"
           fi
           if [ "$DO_COOKIE" = 1 ]; then
             local cookie_raw cookie_rc
@@ -2106,12 +2180,12 @@ fi)"
               fi
             fi
 
-            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-                   "$model" "$n" "$sp" "$abv" "$ub_used" "$ppt" "$pp" "$tg" "$iq" "$needle" "$cookie_ok" "$PP_DEPTH_RUN" >> "$TSV"
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+                   "$model" "$n" "$sp" "$abv" "$ub_used" "$ppt" "$pp" "$tg" "$iq" "$needle" "$cookie_ok" "$PP_DEPTH_RUN" "$ppl" >> "$TSV"
 
-            local flag="$G"; case "$needle$cookie_ok" in *FAIL*|*GARBAGE*|*ERR*) flag="$R" ;; esac
-            printf '  %-32s %dc %-6s ab=%-4s pp=%-6s ppd=%-6s tgd=%-6s ub=%-5s pp_ts=%-9s tg=%-7s %siq=%s needle=%s cookie=%s%s%s\n' \
-                   "$model" "$n" "$sp" "$abv" "$ppt" "$PP_DEPTH_RUN" "$TG_DEPTH_PP" "$ub_used" "$pp" "$tg" "$flag" "$iq" "$needle" "$cookie_ok" "$N" "$ub_note"
+            local flag="$G"; case "$needle$cookie_ok$ppl" in *FAIL*|*GARBAGE*|*ERR*) flag="$R" ;; esac
+            printf '  %-32s %dc %-6s ab=%-4s pp=%-6s ppd=%-6s tgd=%-6s ub=%-5s pp_ts=%-9s tg=%-7s %siq=%s needle=%s cookie=%s ppl=%s%s%s\n' \
+                   "$model" "$n" "$sp" "$abv" "$ppt" "$PP_DEPTH_RUN" "$TG_DEPTH_PP" "$ub_used" "$pp" "$tg" "$flag" "$iq" "$needle" "$cookie_ok" "$ppl" "$N" "$ub_note"
             finish_row_recovery_window || return 1
           done
           done
@@ -2145,8 +2219,8 @@ summarise() {
     echo
     echo '## Results'
     echo
-    echo "| model | cores | split | ${AB_VAR:-ab} | ubatch | pp_tok | depth | PP t/s | PP x1c | TG t/s | TG x1c | IQ | needle | cookie |"
-    echo '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'
+    echo "| model | cores | split | ${AB_VAR:-ab} | ubatch | pp_tok | depth | PP t/s | PP x1c | TG t/s | TG x1c | IQ | needle | cookie | PPL |"
+    echo '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'
     # "x1c" = speedup vs this model's 1-core ("single") result at the same
     # ab — computed here (not stored in the TSV) so it stays correct regardless
     # of which cores/splits were run. Keyed on model+ab only (NOT ubatch): the
@@ -2166,7 +2240,7 @@ summarise() {
         k = $1 SUBSEP $4 SUBSEP $5 SUBSEP $6 SUBSEP $12
         ppx = ((k in bp) && $7!="NA" && $7!="-" && bp[k]+0!=0) ? sprintf("%.2fx", $7/bp[k]) : "NA"
         tgx = ((k in bt) && $8!="NA" && $8!="-" && bt[k]+0!=0) ? sprintf("%.2fx", $8/bt[k]) : "NA"
-        printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$12,$7,ppx,$8,tgx,$9,$10,$11
+        printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$12,$7,ppx,$8,tgx,$9,$10,$11,$13
       }' "$TSV" "$TSV"
     echo
 
@@ -2177,8 +2251,8 @@ summarise() {
     if [ "$split_n" -gt 1 ]; then
       echo '## Split-mode comparison (per model / cores / ubatch)'
       echo
-      echo '| model | cores | split | ab | ubatch | pp_tok | depth | PP t/s | PP x1c | TG t/s | TG x1c | IQ | needle | cookie |'
-      echo '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'
+      echo '| model | cores | split | ab | ubatch | pp_tok | depth | PP t/s | PP x1c | TG t/s | TG x1c | IQ | needle | cookie | PPL |'
+      echo '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'
       awk -F'\t' '
         FNR==1 { next }
         FNR==NR {
@@ -2192,7 +2266,7 @@ summarise() {
           k = $1 SUBSEP $4 SUBSEP $5 SUBSEP $6 SUBSEP $12
           ppx = ((k in bp) && $7!="NA" && $7!="-" && bp[k]+0!=0) ? sprintf("%.2fx", $7/bp[k]) : "NA"
           tgx = ((k in bt) && $8!="NA" && $8!="-" && bt[k]+0!=0) ? sprintf("%.2fx", $8/bt[k]) : "NA"
-          printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$12,$7,ppx,$8,tgx,$9,$10,$11
+          printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$12,$7,ppx,$8,tgx,$9,$10,$11,$13
         }' "$TSV" "$TSV" \
         | sort -t'|' -k2,2 -k3,3n
       echo
@@ -2502,7 +2576,7 @@ push_results() {
     git -C "$OUTDIR" reset -q -- "${f#./}"
   done
 
-  local msg="results: $(basename "$OUTDIR") (splits=$SPLITS cores=$CORES pp=$PP_TOKENS profile=$HEX_PROFILE)"
+  local msg="results: $(basename "$OUTDIR") (splits=$SPLITS cores=$CORES pp=$PP_TOKENS profile=$HEX_PROFILE/$HEX_PROFILE_TG)"
   [ -n "$TEST_OPS" ] && msg="results: $(basename "$OUTDIR") (test-ops=$TEST_OPS cores=$CORES ${AB_VAR:+$AB_VAR=$AB})"
   [ -n "$PUSH_ONLY" ] && msg="results: $(basename "$OUTDIR") (push-only)"
   if git -C "$repo" commit -q -m "$msg" -- "$rel"; then
