@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")/.."
 N=${1:-6}
-export ADB_SERIAL=${ADB_SERIAL:-1b531bdd} CORES=${CORES:-1,4} UBATCH=${UBATCH:-1024}
+export ADB_SERIAL=${ADB_SERIAL:-1b531bdd} CORES=${CORES:-1,2,4} UBATCH=${UBATCH:-1024}
 export PP_TOKENS=${PP_TOKENS:-1024} DEPTHS=${DEPTHS:-0,15360} REPS=${REPS:-3}
 export MODELS=${MODELS:-"Phi-3.5-mini-instruct-Q4_0 Qwen3-4B-Instruct_Q4 llama-3.2-3b-instruct-q4_0"}
 ROOT=$(realpath -m "${P0_ROOT:-logs/p0b-$(date +%Y%m%d-%H%M%S)}")

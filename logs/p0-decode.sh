@@ -16,7 +16,7 @@ while [ $# -gt 0 ]; do
   esac; shift
 done
 
-export ADB_SERIAL=${ADB_SERIAL:-1b531bdd} CORES=${CORES:-1,3,4} UBATCH=${UBATCH:-1024}
+export ADB_SERIAL=${ADB_SERIAL:-1b531bdd} CORES=${CORES:-1,2,4} UBATCH=${UBATCH:-1024}
 export PP_TOKENS=${PP_TOKENS:-1024} DEPTHS=${DEPTHS:-0,15360}   # TG at d1k and d16k
 ROOT=$(realpath -m "${P0_ROOT:-logs/p0-$(date +%Y%m%d-%H%M%S)}")
 mkdir -p "$ROOT"
@@ -44,7 +44,7 @@ analyze() {
     [ -d "$d/profile" ] || continue
     for f in $(ls "$d"/profile/bench_*_1c_*-tg.log.gz* 2>/dev/null | sed 's/\.part[0-9]*$//' | sort -u); do
       g=("$f")
-      for c in 3 4; do
+      for c in 2 3 4; do
         for x in ${f/_1c_single_/_${c}c_row_}*; do [ -e "$x" ] && g+=("${x%.part*}"); break; done
       done
       python3 scripts/snapdragon/mdev-profile-analyze.py --select decode --top 15 "${g[@]}" >> "$out" 2>&1

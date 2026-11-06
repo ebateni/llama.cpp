@@ -506,7 +506,29 @@ The decode profile is from `GGML_HEXAGON_PROFILE` on the TG bench (`--hex-profil
   - FA_SPLIT=0: costs PP (llama 4c 5475 → 3728). TG is neutral apart from E4B 4c 16k (26.3 vs 31.5).
   - Tensor split beats row at 3c (Phi 32.2 vs 18.9, Qwen3-4B 16k 17.6 vs 9.4), which matches N1. At 4c, row ≥ tensor.
 
-**Re-ranked phases (by measured ms)**
+**Target is 2c and 4c (2026-11-06); 3c is out of scope.**
+- N1 at 2c (`teams = gcd(n_kv, 2)`) idles an NSP only on Gemma-E2B (1 KV head). Every other model has an even n_kv or takes the HVX path.
+- At 4c, N1 hits Gemma-E2B (1 of 4 busy), Gemma-E4B (2 of 4) and Gemma-26B at 16k (max/mean 1.30).
+- 4c FA imbalance (from the table above):
+
+  | Model | 1k | 16k |
+  |---|---|---|
+  | Gemma-E2B | 1.3 ms (7%) | 5.1 ms (21%) |
+  | Gemma-E4B | 1.1 ms (3%) | 3.3 ms (10%) |
+  | Gemma-26B | – | 2.5 ms (6%) |
+  | Others | ~0 | ~0 |
+
+- 2c has not been profiled yet. Re-run P0 with `CORES=1,2,4` (now the default).
+- Use 2c GEMV scaling to tell bandwidth from partition loss: ≈2x at 2c but 2.4x at 4c means a DDR ceiling.
+
+**Re-ranked phases for 2c/4c**
+
+1. **P0b slow mode + bimodality.** Largest 4c loss: Phi 16k is at 0.61x, and Qwen3-4B 16k flips between 9.6 and 21.7 t/s.
+2. **P2 split-KV FA.** Gemma only: E2B at 2c/4c, E4B at 4c, 26B 16k at 4c.
+3. **P3 barrier elision + REPL.** 1–6% of the 4c token.
+4. P1, P5, P4 and D1 keep their order from the list below.
+
+**Re-ranked phases (by measured ms, 3c included; superseded by the 2c/4c ranking above)**
 
 1. **P2 split-KV FA (N1).** Largest loss at 3c on every non-llama model, and at 4c on Gemma-E2B/E4B.
 2. **P0b: Phi/Qwen3-4B depth slow mode + cross-process bimodality.** Blocks reliable A/Bs on those models. Run repeated processes, compare batches/buffer mapping and MBUF, and check whether FA per-NSP throughput drops with session count.
