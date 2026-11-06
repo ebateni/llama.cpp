@@ -1,0 +1,1000 @@
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-26B_q4_0-it_1c_single_ab-_ub1024_d0-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 57.99 ms  period 63.39 ms  gap 5.40 ms  batches 1  ops 1208  -> 15.8 t/s (profiled)
+graph: 1c, 1208 ops, FA n_kv 1280;  1c 57.18 ms (no 1c reference)
+  1c time split: exec 56.7 ms (99%)  flush 0.5 ms (1%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT:node                                61    0.00  16.30   0.00  16.27     1.00   0.03   0.00   0.00   16.30 
+  MUL_MAT_ID:ffn_moe_gate_up                  30    0.00   9.30   0.00   9.30     1.00   0.00   0.00   0.00    9.30 
+  FLASH_ATTN_EXT:node                         30    0.00   6.19   0.00   5.79     1.00   0.40   0.00   0.00    6.19 
+  MUL_MAT_ID:node                             30    0.00   4.87   0.00   4.87     1.00   0.00   0.00   0.00    4.87 
+  ROPE:Qcur_pos                               30    0.00   0.87   0.00   0.87     1.00   0.00   0.00   0.00    0.87 
+  MUL_MAT:ffn_moe_logits                      30    0.00   0.76   0.00   0.75     1.00   0.00   0.00   0.00    0.76 
+  GEGLU:ffn_moe_geglu                         30    0.00   0.61   0.00   0.60     1.00   0.01   0.00   0.00    0.61 
+  ARGSORT:ffn_moe_argsort                     30    0.00   0.59   0.00   0.59     1.00   0.00   0.00   0.00    0.59 
+  MUL+MUL:ffn_moe_weighted                    30    0.00   0.55   0.00   0.53     1.00   0.02   0.00   0.00    0.55 
+  RMS_NORM+MUL:attn_post_norm                 30    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  SOFT_MAX:ffn_moe_probs                      30    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  ADD:attn_out                                30    0.00   0.40   0.00   0.39     1.00   0.00   0.00   0.00    0.40 
+  SET_ROWS:cache_k                            30    0.00   0.37   0.00   0.37     1.00   0.00   0.00   0.00    0.37 
+  GET_ROWS:ffn_moe_weights                    30    0.00   0.34   0.00   0.34     1.00   0.00   0.00   0.00    0.34 
+  ADD_NX:ffn_moe_out                          30    0.00   0.30   0.00   0.29     1.00   0.01   0.00   0.00    0.30 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-26B_q4_0-it_3c_row_ab-_ub1024_d0-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 46.44 ms  period 51.67 ms  gap 5.22 ms  batches 1  ops 1209  -> 19.4 t/s (profiled)
+  note: 1c graph has 1208 ops, 3c has 1209; matching by class
+graph: 3c, 1209 ops, FA n_kv 1280;  1c 57.2 ms  3c 44.8 ms  speedup 1.28x
+  3c time split: exec 30.8 ms (69%)  flush 0.5 ms (1%)  barrier 1.4 ms (3%)  imbalance 12.1 ms (27%)  [per-op barrier 1.1 us]  solo-op wall 13.43 ms
+  ideal (1c/3) 19.1 ms; lost 25.7 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         30    6.19  13.99   0.44   4.70     2.85   0.36   0.06   8.87   11.93 30
+  MUL_MAT:node                                61   16.30   7.13   2.28   6.89     1.02   0.02   0.07   0.15    1.70 
+  MUL_MAT_ID:ffn_moe_gate_up                  30    9.30   4.43   2.10   4.31     1.02   0.00   0.03   0.09    1.33 
+  MUL_MAT_ID:node                             30    4.87   2.30   2.12   2.21     1.02   0.00   0.04   0.05    0.68 
+  ROPE:Qcur_pos                               30    0.87   0.85   1.03   0.79     1.03   0.00   0.03   0.02    0.56 
+  MDEV_GROUP:                                  1    0.00   0.47   0.00   0.01     1.00   0.00   0.00   0.46    0.47 
+  RMS_NORM+MUL:attn_post_norm                 30    0.49   0.61   0.80   0.35     1.45   0.00   0.03   0.23    0.45 
+  GEGLU:ffn_moe_geglu                         30    0.61   0.65   0.94   0.59     1.02   0.01   0.04   0.01    0.45 
+  RMS_NORM+MUL:Qcur_normed                    30    0.27   0.53   0.51   0.38     1.29   0.00   0.04   0.10    0.44 
+  ARGSORT:ffn_moe_argsort                     30    0.59   0.59   0.99   0.26     2.10   0.00   0.04   0.29    0.40 
+  MUL_MAT:ffn_moe_logits                      30    0.76   0.64   1.19   0.43     1.41   0.00   0.03   0.17    0.38 
+  SOFT_MAX:ffn_moe_probs                      30    0.49   0.53   0.93   0.25     1.93   0.00   0.04   0.24    0.36 
+  MUL+MUL:ffn_moe_weighted                    30    0.55   0.53   1.05   0.47     1.04   0.01   0.03   0.02    0.34 
+  ADD:attn_out                                30    0.40   0.44   0.90   0.39     1.03   0.00   0.03   0.01    0.31 
+  SET_ROWS:cache_k                            30    0.37   0.42   0.88   0.24     1.64   0.00   0.03   0.15    0.30 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-26B_q4_0-it_4c_row_ab-_ub1024_d0-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 39.55 ms  period 42.37 ms  gap 2.82 ms  batches 1  ops 1209  -> 23.6 t/s (profiled)
+  note: 1c graph has 1208 ops, 4c has 1209; matching by class
+graph: 4c, 1209 ops, FA n_kv 1280;  1c 57.2 ms  4c 37.0 ms  speedup 1.54x
+  4c time split: exec 30.9 ms (83%)  flush 0.4 ms (1%)  barrier 1.9 ms (5%)  imbalance 3.8 ms (10%)  [per-op barrier 1.5 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 14.3 ms; lost 22.7 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         30    6.19   7.24   0.86   6.32     1.07   0.36   0.08   0.48    5.69 
+  MUL_MAT:node                                61   16.30   6.77   2.41   6.56     1.01   0.01   0.11   0.09    2.69 
+  MUL_MAT_ID:ffn_moe_gate_up                  30    9.30   4.12   2.25   3.96     1.03   0.00   0.05   0.11    1.80 
+  MUL_MAT_ID:node                             30    4.87   2.02   2.41   1.94     1.02   0.00   0.05   0.04    0.80 
+  ROPE:Qcur_pos                               30    0.87   0.92   0.95   0.81     1.08   0.00   0.05   0.06    0.70 
+  MDEV_GROUP:                                  1    0.00   0.65   0.00   0.01     1.10   0.00   0.00   0.64    0.65 
+  GEGLU:ffn_moe_geglu                         30    0.61   0.67   0.92   0.60     1.03   0.01   0.05   0.01    0.51 
+  RMS_NORM+MUL:attn_post_norm                 30    0.49   0.58   0.84   0.28     1.87   0.00   0.04   0.26    0.46 
+  MUL_MAT:ffn_moe_logits                      30    0.76   0.62   1.21   0.56     1.03   0.00   0.05   0.02    0.44 
+  ARGSORT:ffn_moe_argsort                     30    0.59   0.57   1.03   0.22     2.41   0.00   0.04   0.31    0.43 
+  ADD:attn_out                                30    0.40   0.50   0.79   0.44     1.04   0.00   0.05   0.01    0.40 
+  RMS_NORM+MUL:Qcur_normed                    30    0.27   0.46   0.58   0.37     1.16   0.00   0.04   0.05    0.40 
+  SOFT_MAX:ffn_moe_probs                      30    0.49   0.51   0.95   0.21     2.20   0.00   0.05   0.25    0.39 
+  MUL+MUL:ffn_moe_weighted                    30    0.55   0.53   1.05   0.46     1.04   0.01   0.04   0.02    0.39 
+  SCALE:node                                  31    0.19   0.38   0.50   0.29     1.15   0.01   0.05   0.04    0.33 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-26B_q4_0-it_1c_single_ab-_ub1024_d15360-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 66.33 ms  period 70.82 ms  gap 4.50 ms  batches 1  ops 1208  -> 14.1 t/s (profiled)
+graph: 1c, 1208 ops, FA n_kv 2048;  1c 65.53 ms (no 1c reference)
+  1c time split: exec 65.0 ms (99%)  flush 0.5 ms (1%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT:node                                61    0.00  16.37   0.00  16.34     1.00   0.02   0.00   0.00   16.37 
+  FLASH_ATTN_EXT:node                         30    0.00  13.41   0.00  12.99     1.00   0.41   0.00   0.00   13.41 
+  MUL_MAT_ID:ffn_moe_gate_up                  30    0.00   9.65   0.00   9.64     1.00   0.00   0.00   0.00    9.65 
+  MUL_MAT_ID:node                             30    0.00   5.05   0.00   5.05     1.00   0.00   0.00   0.00    5.05 
+  ROPE:Qcur_pos                               30    0.00   0.89   0.00   0.88     1.00   0.00   0.00   0.00    0.89 
+  MUL_MAT:ffn_moe_logits                      30    0.00   0.80   0.00   0.80     1.00   0.00   0.00   0.00    0.80 
+  GEGLU:ffn_moe_geglu                         30    0.00   0.62   0.00   0.61     1.00   0.01   0.00   0.00    0.62 
+  ARGSORT:ffn_moe_argsort                     30    0.00   0.58   0.00   0.58     1.00   0.00   0.00   0.00    0.58 
+  MUL+MUL:ffn_moe_weighted                    30    0.00   0.55   0.00   0.54     1.00   0.02   0.00   0.00    0.55 
+  SOFT_MAX:ffn_moe_probs                      30    0.00   0.51   0.00   0.50     1.00   0.00   0.00   0.00    0.51 
+  RMS_NORM+MUL:attn_post_norm                 30    0.00   0.50   0.00   0.49     1.00   0.00   0.00   0.00    0.50 
+  ADD:attn_out                                30    0.00   0.40   0.00   0.40     1.00   0.00   0.00   0.00    0.40 
+  SET_ROWS:cache_k                            30    0.00   0.37   0.00   0.37     1.00   0.00   0.00   0.00    0.37 
+  GET_ROWS:ffn_moe_weights                    30    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  ADD_NX:ffn_moe_out                          30    0.00   0.31   0.00   0.30     1.00   0.01   0.00   0.00    0.31 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-26B_q4_0-it_3c_row_ab-_ub1024_d15360-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 55.63 ms  period 56.87 ms  gap 1.24 ms  batches 1  ops 1209  -> 17.6 t/s (profiled)
+  note: 1c graph has 1208 ops, 3c has 1209; matching by class
+graph: 3c, 1209 ops, FA n_kv 2048;  1c 65.5 ms  3c 52.1 ms  speedup 1.26x
+  3c time split: exec 32.9 ms (63%)  flush 0.5 ms (1%)  barrier 1.5 ms (3%)  imbalance 17.3 ms (33%)  [per-op barrier 1.2 us]  solo-op wall 19.67 ms
+  ideal (1c/3) 21.8 ms; lost 30.3 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         30   13.41  20.25   0.66   6.79     2.90   0.36   0.06  13.04   15.79 30
+  MUL_MAT:node                                61   16.37   7.20   2.27   6.91     1.02   0.02   0.09   0.19    1.75 
+  MDEV_GROUP:                                  1    0.00   1.40   0.00   0.01     1.09   0.00   0.00   1.40    1.40 
+  MUL_MAT_ID:ffn_moe_gate_up                  30    9.64   4.43   2.18   4.31     1.02   0.00   0.04   0.08    1.21 
+  MUL_MAT_ID:node                             30    5.05   2.26   2.23   2.18     1.02   0.00   0.04   0.04    0.58 
+  ROPE:Qcur_pos                               30    0.89   0.86   1.03   0.79     1.04   0.00   0.04   0.03    0.57 
+  RMS_NORM+MUL:attn_post_norm                 30    0.49   0.64   0.78   0.36     1.46   0.00   0.04   0.24    0.47 
+  GEGLU:ffn_moe_geglu                         30    0.62   0.65   0.95   0.59     1.04   0.01   0.04   0.01    0.45 
+  RMS_NORM+MUL:Qcur_normed                    30    0.29   0.52   0.56   0.38     1.30   0.00   0.04   0.10    0.42 
+  ARGSORT:ffn_moe_argsort                     30    0.58   0.59   0.98   0.26     2.13   0.00   0.04   0.29    0.40 
+  SOFT_MAX:ffn_moe_probs                      30    0.51   0.53   0.96   0.25     1.91   0.00   0.04   0.23    0.36 
+  MUL_MAT:ffn_moe_logits                      30    0.80   0.62   1.29   0.41     1.41   0.00   0.04   0.17    0.35 
+  ADD:attn_out                                30    0.40   0.49   0.82   0.42     1.07   0.00   0.04   0.03    0.35 
+  MUL+MUL:ffn_moe_weighted                    30    0.55   0.53   1.04   0.47     1.04   0.01   0.04   0.02    0.35 
+  SET_ROWS:cache_k                            30    0.37   0.40   0.94   0.23     1.63   0.00   0.03   0.14    0.27 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-26B_q4_0-it_4c_row_ab-_ub1024_d15360-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 43.03 ms  period 47.25 ms  gap 4.22 ms  batches 1  ops 1209  -> 21.2 t/s (profiled)
+  note: 1c graph has 1208 ops, 4c has 1209; matching by class
+graph: 4c, 1209 ops, FA n_kv 2048;  1c 65.5 ms  4c 41.4 ms  speedup 1.58x
+  4c time split: exec 33.4 ms (81%)  flush 0.5 ms (1%)  barrier 1.9 ms (5%)  imbalance 5.6 ms (14%)  [per-op barrier 1.6 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 16.4 ms; lost 25.0 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         30   13.41  11.14   1.20   8.22     1.30   0.37   0.08   2.47    7.79 
+  MUL_MAT:node                                61   16.37   6.86   2.39   6.62     1.01   0.02   0.11   0.11    2.77 
+  MUL_MAT_ID:ffn_moe_gate_up                  30    9.64   4.29   2.25   4.15     1.03   0.00   0.05   0.09    1.88 
+  MUL_MAT_ID:node                             30    5.05   2.14   2.36   2.05     1.02   0.00   0.05   0.04    0.88 
+  ROPE:Qcur_pos                               30    0.89   0.94   0.94   0.85     1.05   0.00   0.05   0.04    0.72 
+  GEGLU:ffn_moe_geglu                         30    0.62   0.67   0.92   0.60     1.03   0.01   0.05   0.02    0.52 
+  ARGSORT:ffn_moe_argsort                     30    0.58   0.62   0.94   0.23     2.45   0.00   0.05   0.33    0.47 
+  RMS_NORM+MUL:attn_post_norm                 30    0.49   0.57   0.87   0.28     1.81   0.00   0.05   0.24    0.44 
+  MUL_MAT:ffn_moe_logits                      30    0.80   0.63   1.27   0.57     1.02   0.00   0.05   0.01    0.43 
+  RMS_NORM+MUL:Qcur_normed                    30    0.29   0.48   0.61   0.38     1.15   0.00   0.05   0.05    0.41 
+  ADD:attn_out                                30    0.40   0.50   0.81   0.43     1.05   0.00   0.05   0.02    0.40 
+  SOFT_MAX:ffn_moe_probs                      30    0.51   0.52   0.97   0.21     2.25   0.00   0.04   0.26    0.39 
+  MUL+MUL:ffn_moe_weighted                    30    0.55   0.53   1.05   0.46     1.05   0.01   0.05   0.02    0.39 
+  MDEV_GROUP:                                  1    0.00   0.38   0.00   0.01     1.07   0.00   0.00   0.37    0.38 
+  SCALE:node                                  31    0.20   0.37   0.52   0.28     1.16   0.01   0.05   0.04    0.33 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E2B_q4_0-it_1c_single_ab-_ub1024_d0-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 29.38 ms  period 32.26 ms  gap 2.88 ms  batches 1  ops 793  -> 31.0 t/s (profiled)
+graph: 1c, 793 ops, FA n_kv 1280;  1c 28.89 ms (no 1c reference)
+  1c time split: exec 28.8 ms (100%)  flush 0.1 ms (0%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT:node                               107    0.00   7.80   0.00   7.80     1.00   0.00   0.00   0.00    7.80 
+  MUL_MAT:ffn_out                             35    0.00   5.11   0.00   5.11     1.00   0.00   0.00   0.00    5.11 
+  FLASH_ATTN_EXT:node                         35    0.00   1.90   0.00   1.84     1.00   0.07   0.00   0.00    1.90 
+  MUL_MAT:Qcur                                20    0.00   0.80   0.00   0.80     1.00   0.00   0.00   0.00    0.80 
+  MUL_MAT_NX:ffn_gate-15 x ffn_up              1    0.00   0.34   0.00   0.34     1.00   0.00   0.00   0.00    0.34 
+  MUL_MAT_NX:ffn_gate-18 x ffn_up              1    0.00   0.34   0.00   0.34     1.00   0.00   0.00   0.00    0.34 
+  MUL_MAT_NX:ffn_gate-19 x ffn_up              1    0.00   0.34   0.00   0.34     1.00   0.00   0.00   0.00    0.34 
+  MUL_MAT_NX:ffn_gate-23 x ffn_up              1    0.00   0.34   0.00   0.33     1.00   0.00   0.00   0.00    0.34 
+  MUL_MAT_NX:ffn_gate-30 x ffn_up              1    0.00   0.34   0.00   0.33     1.00   0.00   0.00   0.00    0.34 
+  MUL_MAT_NX:ffn_gate-31 x ffn_up              1    0.00   0.34   0.00   0.33     1.00   0.00   0.00   0.00    0.34 
+  MUL_MAT_NX:ffn_gate-24 x ffn_up              1    0.00   0.33   0.00   0.33     1.00   0.00   0.00   0.00    0.33 
+  MUL_MAT_NX:ffn_gate-26 x ffn_up              1    0.00   0.33   0.00   0.33     1.00   0.00   0.00   0.00    0.33 
+  MUL_MAT_NX:ffn_gate-27 x ffn_up              1    0.00   0.33   0.00   0.33     1.00   0.00   0.00   0.00    0.33 
+  MUL_MAT_NX:ffn_gate-28 x ffn_up              1    0.00   0.33   0.00   0.33     1.00   0.00   0.00   0.00    0.33 
+  MUL_MAT_NX:ffn_gate-17 x ffn_up              1    0.00   0.33   0.00   0.33     1.00   0.00   0.00   0.00    0.33 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E2B_q4_0-it_3c_row_ab-_ub1024_d0-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 18.62 ms  period 21.12 ms  gap 2.50 ms  batches 1  ops 794  -> 47.3 t/s (profiled)
+  note: 1c graph has 793 ops, 3c has 794; matching by class
+graph: 3c, 794 ops, FA n_kv 1280;  1c 28.9 ms  3c 17.6 ms  speedup 1.64x
+  3c time split: exec 14.4 ms (82%)  flush 0.1 ms (1%)  barrier 0.8 ms (5%)  imbalance 2.2 ms (13%)  [per-op barrier 1.0 us]  solo-op wall 1.01 ms
+  ideal (1c/3) 9.6 ms; lost 7.9 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         35    1.91   1.95   0.98   0.71     2.60   0.07   0.04   1.14    1.32 14
+  MUL_MAT:node                               107    7.80   3.77   2.07   3.60     1.02   0.00   0.12   0.05    1.17 
+  MUL_MAT:ffn_out                             35    5.11   2.58   1.98   2.51     1.01   0.00   0.04   0.03    0.88 
+  MDEV_GROUP:                                  1    0.00   0.32   0.00   0.01     1.04   0.00   0.00   0.31    0.32 
+  RMS_NORM+MUL:Qcur_normed                    35    0.22   0.30   0.75   0.24     1.06   0.00   0.04   0.01    0.22 
+  ROPE:Qcur_pos                               35    0.28   0.30   0.93   0.25     1.05   0.00   0.04   0.01    0.21 
+  RMS_NORM+MUL:ffn_post_norm                  35    0.21   0.27   0.78   0.15     1.54   0.00   0.03   0.08    0.20 
+  MUL_MAT:Qcur                                20    0.80   0.46   1.75   0.42     1.03   0.00   0.02   0.01    0.19 
+  GEGLU:ffn_geglu                             35    0.30   0.29   1.04   0.22     1.05   0.01   0.04   0.01    0.19 
+  RMS_NORM+MUL:per_layer_embd_out             35    0.18   0.25   0.73   0.14     1.49   0.00   0.03   0.07    0.19 
+  RMS_NORM+MUL:attn_norm                      35    0.19   0.24   0.79   0.14     1.48   0.00   0.03   0.07    0.18 
+  RMS_NORM+MUL:ffn_norm                       35    0.18   0.24   0.75   0.13     1.44   0.00   0.03   0.07    0.18 
+  RMS_NORM+MUL:attn_post_norm                 35    0.18   0.24   0.77   0.13     1.47   0.00   0.04   0.06    0.18 
+  ADD:node                                    36    0.18   0.22   0.82   0.17     1.05   0.00   0.04   0.01    0.16 
+  ADD:pe_in                                   35    0.18   0.22   0.81   0.17     1.04   0.00   0.03   0.01    0.16 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E2B_q4_0-it_4c_row_ab-_ub1024_d0-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 18.67 ms  period 20.76 ms  gap 2.10 ms  batches 1  ops 794  -> 48.2 t/s (profiled)
+  note: 1c graph has 793 ops, 4c has 794; matching by class
+graph: 4c, 794 ops, FA n_kv 1280;  1c 28.9 ms  4c 17.7 ms  speedup 1.63x
+  4c time split: exec 13.2 ms (75%)  flush 0.1 ms (1%)  barrier 1.1 ms (6%)  imbalance 3.3 ms (18%)  [per-op barrier 1.3 us]  solo-op wall 0.85 ms
+  ideal (1c/4) 7.2 ms; lost 10.5 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT:node                               107    7.80   3.63   2.15   3.43     1.02   0.00   0.14   0.05    1.68 
+  FLASH_ATTN_EXT:node                         35    1.91   1.96   0.97   0.57     3.23   0.07   0.05   1.27    1.48 10
+  MDEV_GROUP:                                  1    0.00   1.17   0.00   0.01     1.00   0.00   0.00   1.16    1.17 
+  MUL_MAT:ffn_out                             35    5.11   2.39   2.14   2.30     1.02   0.00   0.05   0.04    1.12 
+  RMS_NORM+MUL:Qcur_normed                    35    0.22   0.31   0.73   0.24     1.08   0.00   0.05   0.02    0.25 
+  ROPE:Qcur_pos                               35    0.28   0.31   0.91   0.25     1.04   0.00   0.05   0.01    0.24 
+  MUL_MAT:Qcur                                20    0.80   0.43   1.88   0.39     1.02   0.00   0.03   0.01    0.23 
+  RMS_NORM+MUL:ffn_post_norm                  35    0.21   0.27   0.77   0.14     1.62   0.00   0.05   0.09    0.22 
+  GEGLU:ffn_geglu                             35    0.30   0.28   1.06   0.22     1.07   0.01   0.05   0.01    0.21 
+  RMS_NORM+MUL:attn_norm                      35    0.19   0.25   0.75   0.13     1.63   0.00   0.04   0.08    0.21 
+  RMS_NORM+MUL:per_layer_embd_out             35    0.18   0.25   0.73   0.13     1.60   0.00   0.04   0.08    0.20 
+  RMS_NORM+MUL:attn_post_norm                 35    0.18   0.24   0.74   0.13     1.56   0.00   0.04   0.07    0.20 
+  RMS_NORM+MUL:ffn_norm                       35    0.18   0.23   0.76   0.12     1.55   0.00   0.04   0.07    0.19 
+  ADD:pe_in                                   35    0.18   0.23   0.76   0.17     1.06   0.00   0.05   0.01    0.19 
+  ADD:node                                    36    0.18   0.23   0.79   0.17     1.04   0.00   0.05   0.01    0.18 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E2B_q4_0-it_1c_single_ab-_ub1024_d15360-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 35.59 ms  period 38.48 ms  gap 2.89 ms  batches 1  ops 793  -> 26.0 t/s (profiled)
+graph: 1c, 793 ops, FA n_kv 1536;  1c 35.09 ms (no 1c reference)
+  1c time split: exec 34.9 ms (100%)  flush 0.1 ms (0%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT:node                               107    0.00   8.03   0.00   8.02     1.00   0.01   0.00   0.00    8.03 
+  FLASH_ATTN_EXT:node                         35    0.00   7.21   0.00   7.11     1.00   0.10   0.00   0.00    7.21 
+  MUL_MAT:ffn_out                             35    0.00   5.30   0.00   5.30     1.00   0.00   0.00   0.00    5.30 
+  MUL_MAT:Qcur                                20    0.00   0.83   0.00   0.83     1.00   0.00   0.00   0.00    0.83 
+  MUL_MAT_NX:ffn_gate-25 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  MUL_MAT_NX:ffn_gate-34 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  MUL_MAT_NX:ffn_gate-15 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  MUL_MAT_NX:ffn_gate-21 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  MUL_MAT_NX:ffn_gate-32 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  MUL_MAT_NX:ffn_gate-26 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  MUL_MAT_NX:ffn_gate-33 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  MUL_MAT_NX:ffn_gate-29 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  MUL_MAT_NX:ffn_gate-17 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  MUL_MAT_NX:ffn_gate-18 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+  MUL_MAT_NX:ffn_gate-20 x ffn_up              1    0.00   0.35   0.00   0.35     1.00   0.00   0.00   0.00    0.35 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E2B_q4_0-it_3c_row_ab-_ub1024_d15360-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 23.11 ms  period 26.60 ms  gap 3.49 ms  batches 1  ops 794  -> 37.6 t/s (profiled)
+  note: 1c graph has 793 ops, 3c has 794; matching by class
+graph: 3c, 794 ops, FA n_kv 1536;  1c 35.1 ms  3c 22.4 ms  speedup 1.57x
+  3c time split: exec 15.7 ms (70%)  flush 0.1 ms (1%)  barrier 0.9 ms (4%)  imbalance 5.7 ms (25%)  [per-op barrier 1.1 us]  solo-op wall 6.29 ms
+  ideal (1c/3) 11.7 ms; lost 10.7 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         35    7.21   7.05   1.02   2.40     2.87   0.09   0.04   4.51    4.64 20
+  MUL_MAT:node                               107    8.03   3.71   2.16   3.53     1.02   0.01   0.12   0.06    1.03 
+  MUL_MAT:ffn_out                             35    5.30   2.53   2.10   2.45     1.01   0.00   0.04   0.03    0.76 
+  MDEV_GROUP:                                  1    0.00   0.39   0.00   0.01     1.00   0.00   0.00   0.39    0.39 
+  ROPE:Qcur_pos                               35    0.32   0.34   0.94   0.29     1.05   0.00   0.04   0.01    0.24 
+  RMS_NORM+MUL:Qcur_normed                    35    0.23   0.29   0.80   0.22     1.10   0.00   0.05   0.02    0.21 
+  RMS_NORM+MUL:attn_post_norm                 35    0.21   0.26   0.81   0.14     1.44   0.00   0.04   0.08    0.19 
+  ADD:attn_out                                35    0.18   0.24   0.74   0.18     1.06   0.00   0.05   0.01    0.18 
+  GEGLU:ffn_geglu                             35    0.32   0.29   1.12   0.23     1.05   0.01   0.04   0.01    0.18 
+  RMS_NORM+MUL:ffn_post_norm                  35    0.21   0.24   0.84   0.13     1.54   0.00   0.04   0.08    0.18 
+  RMS_NORM+MUL:attn_norm                      35    0.18   0.22   0.82   0.12     1.56   0.00   0.03   0.07    0.16 
+  RMS_NORM+MUL:ffn_norm                       35    0.16   0.22   0.75   0.11     1.49   0.00   0.04   0.06    0.16 
+  MUL_MAT:Qcur                                20    0.83   0.44   1.89   0.40     1.02   0.00   0.02   0.01    0.16 
+  RMS_NORM+MUL:per_layer_embd_out             35    0.18   0.21   0.82   0.12     1.51   0.00   0.04   0.06    0.15 
+  ADD:pe_in                                   35    0.15   0.20   0.76   0.15     1.06   0.00   0.04   0.01    0.15 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E2B_q4_0-it_4c_row_ab-_ub1024_d15360-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 23.57 ms  period 25.25 ms  gap 1.68 ms  batches 1  ops 794  -> 39.6 t/s (profiled)
+  note: 1c graph has 793 ops, 4c has 794; matching by class
+graph: 4c, 794 ops, FA n_kv 1536;  1c 35.1 ms  4c 22.2 ms  speedup 1.58x
+  4c time split: exec 14.2 ms (64%)  flush 0.1 ms (1%)  barrier 1.2 ms (5%)  imbalance 6.7 ms (30%)  [per-op barrier 1.5 us]  solo-op wall 6.36 ms
+  ideal (1c/4) 8.8 ms; lost 13.4 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         35    7.21   7.03   1.03   1.83     3.75   0.09   0.06   5.05    5.22 23
+  MUL_MAT:node                               107    8.03   3.62   2.22   3.40     1.02   0.00   0.16   0.06    1.61 
+  MUL_MAT:ffn_out                             35    5.30   2.31   2.29   2.22     1.02   0.00   0.05   0.03    0.98 
+  MDEV_GROUP:                                  1    0.00   0.87   0.00   0.01     1.07   0.00   0.00   0.87    0.87 
+  ROPE:Qcur_pos                               35    0.32   0.35   0.92   0.29     1.05   0.00   0.05   0.01    0.27 
+  RMS_NORM+MUL:Qcur_normed                    35    0.23   0.29   0.81   0.22     1.09   0.00   0.05   0.02    0.23 
+  RMS_NORM+MUL:attn_post_norm                 35    0.21   0.28   0.76   0.14     1.51   0.00   0.05   0.09    0.23 
+  GEGLU:ffn_geglu                             35    0.32   0.29   1.11   0.23     1.05   0.01   0.05   0.01    0.21 
+  RMS_NORM+MUL:ffn_post_norm                  35    0.21   0.26   0.80   0.12     1.65   0.00   0.05   0.08    0.21 
+  ADD:attn_out                                35    0.18   0.25   0.71   0.18     1.06   0.00   0.05   0.01    0.20 
+  MUL_MAT:Qcur                                20    0.83   0.40   2.04   0.37     1.02   0.00   0.03   0.00    0.20 
+  RMS_NORM+MUL:ffn_norm                       35    0.16   0.23   0.69   0.11     1.59   0.00   0.05   0.07    0.19 
+  RMS_NORM+MUL:attn_norm                      35    0.18   0.24   0.78   0.11     1.64   0.00   0.05   0.07    0.19 
+  RMS_NORM+MUL:per_layer_embd_out             35    0.18   0.23   0.76   0.11     1.60   0.00   0.05   0.07    0.19 
+  ADD:pe_in                                   35    0.15   0.22   0.69   0.15     1.08   0.00   0.05   0.01    0.19 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E4B_q4_0-it_1c_single_ab-_ub1024_d0-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 56.57 ms  period 60.27 ms  gap 3.69 ms  batches 1  ops 978  -> 16.6 t/s (profiled)
+graph: 1c, 978 ops, FA n_kv 1280;  1c 55.94 ms (no 1c reference)
+  1c time split: exec 55.7 ms (100%)  flush 0.3 ms (0%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT:node                               128    0.00  13.50   0.00  13.49     1.00   0.01   0.00   0.00   13.50 
+  MUL_MAT:ffn_out                             42    0.00  10.58   0.00  10.58     1.00   0.00   0.00   0.00   10.58 
+  FLASH_ATTN_EXT:node                         42    0.00   4.11   0.00   3.89     1.00   0.21   0.00   0.00    4.11 
+  MUL_MAT:Qcur                                18    0.00   1.14   0.00   1.14     1.00   0.00   0.00   0.00    1.14 
+  MUL_MAT_NX:ffn_gate-23 x ffn_up              1    0.00   0.50   0.00   0.50     1.00   0.00   0.00   0.00    0.50 
+  MUL_MAT_NX:ffn_gate-33 x ffn_up              1    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  MUL_MAT_NX:ffn_gate-11 x ffn_up              1    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  MUL_MAT_NX:ffn_gate-5 x ffn_up               1    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  MUL_MAT_NX:ffn_gate-18 x ffn_up              1    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  MUL_MAT_NX:ffn_gate-36 x ffn_up              1    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  MUL_MAT_NX:ffn_gate-34 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-10 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-17 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-1 x ffn_up               1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-9 x ffn_up               1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E4B_q4_0-it_3c_row_ab-_ub1024_d0-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 30.77 ms  period 34.54 ms  gap 3.77 ms  batches 1  ops 979  -> 29.0 t/s (profiled)
+  note: 1c graph has 978 ops, 3c has 979; matching by class
+graph: 3c, 979 ops, FA n_kv 1280;  1c 55.9 ms  3c 29.9 ms  speedup 1.87x
+  3c time split: exec 24.8 ms (83%)  flush 0.3 ms (1%)  barrier 1.1 ms (4%)  imbalance 3.8 ms (13%)  [per-op barrier 1.1 us]  solo-op wall 3.65 ms
+  ideal (1c/3) 18.6 ms; lost 11.3 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         42    4.11   4.06   1.01   1.39     2.72   0.20   0.05   2.42    2.69 40
+  MUL_MAT:node                               128   13.50   6.05   2.23   5.77     1.02   0.01   0.15   0.12    1.55 
+  MUL_MAT:ffn_out                             42   10.58   4.90   2.16   4.73     1.02   0.01   0.05   0.11    1.37 
+  ROPE:Qcur_pos                               42    0.41   0.43   0.93   0.36     1.05   0.00   0.05   0.02    0.30 
+  RMS_NORM+MUL:Qcur_normed                    42    0.29   0.36   0.79   0.28     1.10   0.00   0.05   0.03    0.27 
+  RMS_NORM+MUL:attn_post_norm                 42    0.27   0.33   0.80   0.18     1.50   0.00   0.05   0.10    0.25 
+  RMS_NORM+MUL:ffn_post_norm                  42    0.25   0.31   0.80   0.16     1.59   0.00   0.05   0.10    0.23 
+  GEGLU:ffn_geglu                             42    0.41   0.35   1.18   0.28     1.06   0.01   0.05   0.01    0.21 
+  RMS_NORM+MUL:ffn_norm                       42    0.21   0.28   0.76   0.14     1.56   0.00   0.04   0.09    0.21 
+  RMS_NORM+MUL:per_layer_embd_out             42    0.22   0.28   0.79   0.15     1.58   0.00   0.04   0.09    0.21 
+  RMS_NORM+MUL:attn_norm                      42    0.23   0.28   0.81   0.15     1.58   0.00   0.04   0.09    0.20 
+  ADD:attn_out                                42    0.22   0.27   0.81   0.21     1.04   0.00   0.05   0.01    0.20 
+  MUL_MAT:Qcur                                18    1.14   0.58   1.97   0.54     1.03   0.00   0.02   0.02    0.20 
+  MUL:l_out                                   42    0.20   0.25   0.82   0.19     1.05   0.00   0.04   0.01    0.18 
+  ADD:pe_in                                   42    0.19   0.24   0.77   0.18     1.06   0.00   0.05   0.01    0.18 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E4B_q4_0-it_4c_row_ab-_ub1024_d0-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 30.90 ms  period 32.62 ms  gap 1.72 ms  batches 1  ops 979  -> 30.7 t/s (profiled)
+  note: 1c graph has 978 ops, 4c has 979; matching by class
+graph: 4c, 979 ops, FA n_kv 1280;  1c 55.9 ms  4c 28.0 ms  speedup 2.00x
+  4c time split: exec 23.0 ms (82%)  flush 0.3 ms (1%)  barrier 1.5 ms (5%)  imbalance 3.4 ms (12%)  [per-op barrier 1.5 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 14.0 ms; lost 14.1 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT:node                               128   13.50   5.85   2.31   5.52     1.02   0.01   0.19   0.13    2.47 
+  MUL_MAT:ffn_out                             42   10.58   4.42   2.40   4.27     1.02   0.00   0.07   0.07    1.77 
+  FLASH_ATTN_EXT:node                         42    4.11   2.55   1.61   1.21     1.87   0.20   0.07   1.06    1.52 
+  MDEV_GROUP:                                  1    0.00   0.92   0.00   0.01     1.03   0.00   0.00   0.92    0.92 
+  ROPE:Qcur_pos                               42    0.41   0.46   0.88   0.37     1.06   0.00   0.06   0.02    0.36 
+  RMS_NORM+MUL:Qcur_normed                    42    0.29   0.41   0.70   0.31     1.11   0.00   0.07   0.03    0.34 
+  RMS_NORM+MUL:attn_post_norm                 42    0.27   0.35   0.76   0.17     1.67   0.00   0.06   0.12    0.29 
+  RMS_NORM+MUL:ffn_post_norm                  42    0.25   0.35   0.71   0.17     1.70   0.00   0.06   0.12    0.28 
+  GEGLU:ffn_geglu                             42    0.41   0.39   1.07   0.29     1.09   0.01   0.07   0.02    0.28 
+  RMS_NORM+MUL:per_layer_embd_out             42    0.22   0.32   0.69   0.15     1.73   0.00   0.06   0.11    0.26 
+  ADD:attn_out                                42    0.22   0.31   0.72   0.22     1.08   0.00   0.07   0.02    0.25 
+  MUL_MAT:Qcur                                18    1.14   0.53   2.14   0.50     1.02   0.00   0.03   0.01    0.25 
+  RMS_NORM+MUL:attn_norm                      42    0.23   0.30   0.75   0.14     1.68   0.00   0.06   0.10    0.25 
+  RMS_NORM+MUL:ffn_norm                       42    0.21   0.29   0.72   0.14     1.64   0.00   0.06   0.10    0.24 
+  MUL:l_out                                   42    0.20   0.29   0.70   0.20     1.06   0.00   0.07   0.02    0.24 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E4B_q4_0-it_1c_single_ab-_ub1024_d15360-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 66.32 ms  period 71.26 ms  gap 4.94 ms  batches 1  ops 978  -> 14.0 t/s (profiled)
+graph: 1c, 978 ops, FA n_kv 1536;  1c 65.71 ms (no 1c reference)
+  1c time split: exec 65.4 ms (100%)  flush 0.3 ms (0%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         42    0.00  13.72   0.00  13.48     1.00   0.24   0.00   0.00   13.72 
+  MUL_MAT:node                               128    0.00  13.52   0.00  13.51     1.00   0.01   0.00   0.00   13.52 
+  MUL_MAT:ffn_out                             42    0.00  10.59   0.00  10.58     1.00   0.01   0.00   0.00   10.59 
+  MUL_MAT:Qcur                                18    0.00   1.15   0.00   1.15     1.00   0.00   0.00   0.00    1.15 
+  MUL_MAT_NX:ffn_gate-11 x ffn_up              1    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  MUL_MAT_NX:ffn_gate-23 x ffn_up              1    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  MUL_MAT_NX:ffn_gate-17 x ffn_up              1    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  MUL_MAT_NX:ffn_gate-8 x ffn_up               1    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  MUL_MAT_NX:ffn_gate-5 x ffn_up               1    0.00   0.49   0.00   0.49     1.00   0.00   0.00   0.00    0.49 
+  MUL_MAT_NX:ffn_gate-4 x ffn_up               1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-10 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-16 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-7 x ffn_up               1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-0 x ffn_up               1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-29 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E4B_q4_0-it_3c_row_ab-_ub1024_d15360-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 40.34 ms  period 43.80 ms  gap 3.46 ms  batches 1  ops 979  -> 22.8 t/s (profiled)
+  note: 1c graph has 978 ops, 3c has 979; matching by class
+graph: 3c, 979 ops, FA n_kv 1536;  1c 65.7 ms  3c 39.0 ms  speedup 1.69x
+  3c time split: exec 27.7 ms (71%)  flush 0.3 ms (1%)  barrier 1.0 ms (3%)  imbalance 9.9 ms (25%)  [per-op barrier 1.0 us]  solo-op wall 12.55 ms
+  ideal (1c/3) 21.9 ms; lost 17.1 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         42   13.72  12.98   1.06   4.35     2.91   0.23   0.05   8.35    8.41 40
+  MUL_MAT:node                               128   13.52   6.06   2.23   5.80     1.02   0.01   0.14   0.11    1.55 
+  MUL_MAT:ffn_out                             42   10.59   4.86   2.18   4.70     1.02   0.00   0.05   0.11    1.33 
+  MDEV_GROUP:                                  1    0.00   0.40   0.00   0.01     1.04   0.00   0.00   0.39    0.40 
+  ROPE:Qcur_pos                               42    0.42   0.42   1.00   0.37     1.05   0.00   0.04   0.01    0.28 
+  RMS_NORM+MUL:Qcur_normed                    42    0.30   0.35   0.86   0.28     1.09   0.00   0.05   0.02    0.25 
+  RMS_NORM+MUL:attn_post_norm                 42    0.27   0.33   0.81   0.18     1.49   0.00   0.04   0.10    0.24 
+  RMS_NORM+MUL:ffn_post_norm                  42    0.25   0.30   0.86   0.16     1.57   0.00   0.04   0.09    0.21 
+  GEGLU:ffn_geglu                             42    0.42   0.35   1.22   0.28     1.06   0.01   0.04   0.02    0.21 
+  RMS_NORM+MUL:attn_norm                      42    0.23   0.28   0.80   0.15     1.58   0.00   0.04   0.09    0.21 
+  RMS_NORM+MUL:per_layer_embd_out             42    0.23   0.27   0.84   0.14     1.57   0.00   0.04   0.08    0.19 
+  ADD:attn_out                                42    0.23   0.27   0.86   0.21     1.05   0.00   0.04   0.01    0.19 
+  RMS_NORM+MUL:ffn_norm                       42    0.21   0.26   0.81   0.14     1.57   0.00   0.04   0.09    0.19 
+  ADD:node                                    43    0.20   0.25   0.80   0.18     1.06   0.00   0.05   0.02    0.19 
+  MUL_MAT:Qcur                                18    1.15   0.57   2.02   0.54     1.03   0.00   0.02   0.01    0.19 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_gemma-4-E4B_q4_0-it_4c_row_ab-_ub1024_d15360-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 33.00 ms  period 36.26 ms  gap 3.26 ms  batches 1  ops 979  -> 27.6 t/s (profiled)
+  note: 1c graph has 978 ops, 4c has 979; matching by class
+graph: 4c, 979 ops, FA n_kv 1536;  1c 65.7 ms  4c 32.0 ms  speedup 2.05x
+  4c time split: exec 24.8 ms (78%)  flush 0.3 ms (1%)  barrier 1.4 ms (5%)  imbalance 5.5 ms (17%)  [per-op barrier 1.5 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 16.4 ms; lost 15.6 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         42   13.72   7.05   1.95   3.41     1.98   0.23   0.07   3.34    3.62 
+  MUL_MAT:node                               128   13.52   5.79   2.33   5.50     1.02   0.01   0.20   0.09    2.41 
+  MUL_MAT:ffn_out                             42   10.59   4.37   2.42   4.22     1.02   0.00   0.06   0.08    1.73 
+  MDEV_GROUP:                                  1    0.00   0.91   0.00   0.01     1.07   0.00   0.00   0.90    0.91 
+  ROPE:Qcur_pos                               42    0.42   0.43   0.99   0.36     1.05   0.00   0.06   0.01    0.32 
+  RMS_NORM+MUL:Qcur_normed                    42    0.30   0.37   0.81   0.28     1.10   0.00   0.06   0.03    0.29 
+  RMS_NORM+MUL:attn_post_norm                 42    0.27   0.36   0.75   0.17     1.63   0.00   0.07   0.12    0.29 
+  RMS_NORM+MUL:ffn_post_norm                  42    0.25   0.32   0.80   0.15     1.69   0.00   0.06   0.10    0.25 
+  GEGLU:ffn_geglu                             42    0.42   0.36   1.19   0.27     1.06   0.01   0.06   0.01    0.25 
+  RMS_NORM+MUL:attn_norm                      42    0.23   0.30   0.74   0.14     1.67   0.00   0.06   0.10    0.25 
+  RMS_NORM+MUL:ffn_norm                       42    0.21   0.29   0.72   0.13     1.64   0.00   0.06   0.10    0.24 
+  MUL_MAT:Qcur                                18    1.15   0.52   2.19   0.48     1.03   0.00   0.03   0.01    0.24 
+  RMS_NORM+MUL:per_layer_embd_out             42    0.23   0.29   0.79   0.14     1.67   0.00   0.06   0.10    0.23 
+  ADD:attn_out                                42    0.23   0.29   0.81   0.21     1.07   0.00   0.06   0.01    0.23 
+  ADD:pe_in                                   42    0.21   0.27   0.79   0.18     1.08   0.00   0.07   0.02    0.22 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_llama-3.2-3b-instruct-q4_0_1c_single_ab-_ub1024_d0-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 40.57 ms  period 43.51 ms  gap 2.94 ms  batches 1  ops 341  -> 23.0 t/s (profiled)
+graph: 1c, 341 ops, FA n_kv 1280;  1c 40.27 ms (no 1c reference)
+  1c time split: exec 39.9 ms (99%)  flush 0.4 ms (1%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT+ADD:l_out                           28    0.00   6.67   0.00   6.67     1.00   0.00   0.00   0.00    6.67 
+  MUL_MAT:result_output                        1    0.00   5.09   0.00   5.09     1.00   0.00   0.00   0.00    5.09 
+  FLASH_ATTN_EXT:node                         28    0.00   4.97   0.00   4.61     1.00   0.36   0.00   0.00    4.97 
+  MUL_MAT+ADD:ffn_inp                         27    0.00   3.14   0.00   3.12     1.00   0.02   0.00   0.00    3.14 
+  ROPE:Qcur                                   28    0.00   0.89   0.00   0.88     1.00   0.00   0.00   0.00    0.89 
+  MUL_MAT_NX:ffn_gate-14 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-27 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-7 x ffn_up               1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-17 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-21 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-1 x ffn_up               1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-23 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-24 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-26 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-0 x ffn_up               1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_llama-3.2-3b-instruct-q4_0_3c_row_ab-_ub1024_d0-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 23.34 ms  period 25.41 ms  gap 2.07 ms  batches 1  ops 342  -> 39.4 t/s (profiled)
+  note: 1c graph has 341 ops, 3c has 342; matching by class
+graph: 3c, 342 ops, FA n_kv 1280;  1c 40.3 ms  3c 21.9 ms  speedup 1.84x
+  3c time split: exec 19.7 ms (90%)  flush 0.4 ms (2%)  barrier 0.5 ms (2%)  imbalance 1.4 ms (6%)  [per-op barrier 1.3 us]  solo-op wall 0.00 ms
+  ideal (1c/3) 13.4 ms; lost 8.5 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         28    4.97   3.80   1.31   3.27     1.04   0.35   0.06   0.11    2.14 
+  MUL_MAT+ADD:l_out                           28    6.67   3.01   2.21   2.94     1.01   0.00   0.04   0.04    0.79 
+  MUL_MAT+ADD:ffn_inp                         27    3.14   1.80   1.74   1.72     1.02   0.02   0.04   0.03    0.75 
+  ROPE:Qcur                                   28    0.89   0.90   0.98   0.83     1.03   0.00   0.04   0.03    0.60 
+  MDEV_GROUP:                                  1    0.00   0.59   0.00   0.01     1.09   0.00   0.00   0.58    0.59 
+  RMS_NORM+MUL:ffn_norm                       28    0.45   0.53   0.84   0.29     1.72   0.00   0.04   0.21    0.38 
+  SWIGLU:ffn_swiglu                           28    0.47   0.49   0.96   0.43     1.04   0.00   0.04   0.01    0.33 
+  MUL_MAT:result_output                        1    5.09   1.95   2.62   1.94     1.01   0.00   0.00   0.00    0.25 
+  SET_ROWS:cache_k                            28    0.33   0.36   0.93   0.20     1.66   0.00   0.03   0.12    0.24 
+  ROPE:Kcur                                   28    0.20   0.25   0.80   0.21     1.06   0.00   0.03   0.01    0.18 
+  RMS_NORM+MUL:attn_norm                      28    0.22   0.24   0.89   0.12     1.65   0.00   0.03   0.09    0.17 
+  SET_ROWS:cache_v                            28    0.14   0.18   0.76   0.10     1.40   0.00   0.03   0.05    0.14 
+  MUL_MAT_NX:ffn_gate-20 x ffn_up              1    0.46   0.21   2.24   0.20     1.03   0.00   0.00   0.01    0.05 
+  MUL_MAT_NX:ffn_gate-4 x ffn_up               1    0.47   0.21   2.28   0.20     1.01   0.00   0.00   0.00    0.05 
+  MUL_MAT_NX:ffn_gate-19 x ffn_up              1    0.46   0.20   2.30   0.20     1.02   0.00   0.00   0.00    0.05 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_llama-3.2-3b-instruct-q4_0_4c_row_ab-_ub1024_d0-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 21.84 ms  period 24.09 ms  gap 2.25 ms  batches 1  ops 342  -> 41.5 t/s (profiled)
+  note: 1c graph has 341 ops, 4c has 342; matching by class
+graph: 4c, 342 ops, FA n_kv 1280;  1c 40.3 ms  4c 20.2 ms  speedup 1.99x
+  4c time split: exec 18.0 ms (89%)  flush 0.4 ms (2%)  barrier 0.5 ms (3%)  imbalance 1.3 ms (6%)  [per-op barrier 1.5 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 10.1 ms; lost 10.2 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         28    4.97   3.43   1.45   2.94     1.03   0.35   0.07   0.07    2.19 
+  MUL_MAT+ADD:l_out                           28    6.67   2.75   2.43   2.66     1.01   0.00   0.05   0.04    1.08 
+  MUL_MAT+ADD:ffn_inp                         27    3.14   1.68   1.87   1.59     1.02   0.02   0.04   0.03    0.89 
+  ROPE:Qcur                                   28    0.89   0.91   0.98   0.83     1.04   0.00   0.04   0.04    0.68 
+  MUL_MAT:result_output                        1    5.09   1.86   2.74   1.86     1.01   0.00   0.00   0.00    0.59 
+  MDEV_GROUP:                                  1    0.00   0.49   0.00   0.01     1.00   0.00   0.00   0.48    0.49 
+  RMS_NORM+MUL:ffn_norm                       28    0.45   0.53   0.84   0.26     1.88   0.00   0.04   0.23    0.42 
+  SWIGLU:ffn_swiglu                           28    0.47   0.51   0.92   0.44     1.05   0.00   0.04   0.02    0.39 
+  SET_ROWS:cache_k                            28    0.33   0.36   0.92   0.18     1.80   0.00   0.04   0.14    0.28 
+  ROPE:Kcur                                   28    0.20   0.26   0.76   0.21     1.07   0.00   0.04   0.01    0.21 
+  RMS_NORM+MUL:attn_norm                      28    0.22   0.24   0.89   0.11     1.77   0.00   0.04   0.09    0.19 
+  SET_ROWS:cache_v                            28    0.14   0.19   0.75   0.09     1.43   0.00   0.04   0.06    0.15 
+  MUL_MAT_NX:ffn_gate-6 x ffn_up               1    0.46   0.18   2.50   0.18     1.02   0.00   0.00   0.00    0.07 
+  MUL_MAT_NX:ffn_gate-19 x ffn_up              1    0.46   0.18   2.50   0.18     1.02   0.00   0.00   0.00    0.07 
+  MUL_MAT_NX:ffn_gate-0 x ffn_up               1    0.47   0.19   2.53   0.18     1.01   0.00   0.00   0.00    0.07 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_llama-3.2-3b-instruct-q4_0_1c_single_ab-_ub1024_d15360-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 89.83 ms  period 103.05 ms  gap 13.22 ms  batches 1  ops 341  -> 9.7 t/s (profiled)
+graph: 1c, 341 ops, FA n_kv 16640;  1c 89.52 ms (no 1c reference)
+  1c time split: exec 89.1 ms (99%)  flush 0.5 ms (1%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         28    0.00  54.07   0.00  53.65     1.00   0.42   0.00   0.00   54.07 
+  MUL_MAT+ADD:l_out                           28    0.00   6.72   0.00   6.72     1.00   0.00   0.00   0.00    6.72 
+  MUL_MAT:result_output                        1    0.00   5.09   0.00   5.09     1.00   0.00   0.00   0.00    5.09 
+  MUL_MAT+ADD:ffn_inp                         27    0.00   3.22   0.00   3.20     1.00   0.01   0.00   0.00    3.22 
+  ROPE:Qcur                                   28    0.00   0.88   0.00   0.87     1.00   0.00   0.00   0.00    0.88 
+  MUL_MAT_NX:ffn_gate-25 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-26 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-21 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-24 x ffn_up              1    0.00   0.48   0.00   0.48     1.00   0.00   0.00   0.00    0.48 
+  MUL_MAT_NX:ffn_gate-10 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-14 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-0 x ffn_up               1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-7 x ffn_up               1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-18 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-16 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_llama-3.2-3b-instruct-q4_0_3c_row_ab-_ub1024_d15360-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 55.57 ms  period 76.05 ms  gap 20.47 ms  batches 1  ops 342  -> 13.1 t/s (profiled)
+  note: 1c graph has 341 ops, 3c has 342; matching by class
+graph: 3c, 342 ops, FA n_kv 16640;  1c 89.5 ms  3c 55.2 ms  speedup 1.62x
+  3c time split: exec 51.3 ms (93%)  flush 0.4 ms (1%)  barrier 0.5 ms (1%)  imbalance 3.1 ms (6%)  [per-op barrier 1.3 us]  solo-op wall 0.00 ms
+  ideal (1c/3) 29.8 ms; lost 25.4 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         28   54.07  37.39   1.45  34.62     1.07   0.40   0.06   2.31   19.37 
+  MUL_MAT+ADD:ffn_inp                         27    3.22   1.90   1.70   1.82     1.01   0.01   0.05   0.02    0.82 
+  MUL_MAT+ADD:l_out                           28    6.72   3.03   2.21   2.95     1.02   0.00   0.03   0.05    0.79 
+  ROPE:Qcur                                   28    0.88   0.89   0.98   0.84     1.02   0.00   0.04   0.01    0.60 
+  RMS_NORM+MUL:ffn_norm                       28    0.43   0.53   0.82   0.28     1.75   0.00   0.03   0.21    0.38 
+  SWIGLU:ffn_swiglu                           28    0.46   0.49   0.94   0.44     1.02   0.00   0.04   0.01    0.34 
+  MUL_MAT:result_output                        1    5.09   1.97   2.59   1.96     1.00   0.00   0.00   0.00    0.27 
+  SET_ROWS:cache_k                            28    0.33   0.37   0.91   0.20     1.65   0.00   0.04   0.13    0.26 
+  RMS_NORM+MUL:attn_norm                      28    0.20   0.24   0.86   0.12     1.64   0.00   0.03   0.08    0.17 
+  ROPE:Kcur                                   28    0.19   0.22   0.84   0.18     1.05   0.00   0.03   0.01    0.16 
+  SET_ROWS:cache_v                            28    0.14   0.18   0.77   0.11     1.37   0.00   0.03   0.05    0.14 
+  MDEV_GROUP:                                  1    0.00   0.06   0.00   0.01     1.09   0.00   0.00   0.06    0.06 
+  MUL_MAT_NX:ffn_gate-6 x ffn_up               1    0.47   0.21   2.25   0.20     1.03   0.00   0.00   0.00    0.05 
+  MUL_MAT_NX:ffn_gate-23 x ffn_up              1    0.47   0.21   2.26   0.20     1.01   0.00   0.00   0.00    0.05 
+  MUL_MAT_NX:ffn_gate-4 x ffn_up               1    0.46   0.21   2.26   0.20     1.01   0.00   0.00   0.00    0.05 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_llama-3.2-3b-instruct-q4_0_4c_row_ab-_ub1024_d15360-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 49.38 ms  period 69.82 ms  gap 20.44 ms  batches 1  ops 342  -> 14.3 t/s (profiled)
+  note: 1c graph has 341 ops, 4c has 342; matching by class
+graph: 4c, 342 ops, FA n_kv 16640;  1c 89.5 ms  4c 47.6 ms  speedup 1.88x
+  4c time split: exec 43.8 ms (92%)  flush 0.4 ms (1%)  barrier 0.5 ms (1%)  imbalance 2.9 ms (6%)  [per-op barrier 1.5 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 22.4 ms; lost 25.2 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         28   54.07  29.81   1.81  28.50     1.03   0.41   0.07   0.82   16.29 
+  MDEV_GROUP:                                  1    0.00   1.30   0.00   0.01     1.03   0.00   0.00   1.29    1.30 
+  MUL_MAT+ADD:l_out                           28    6.72   2.75   2.45   2.66     1.02   0.00   0.04   0.04    1.07 
+  MUL_MAT+ADD:ffn_inp                         27    3.22   1.80   1.79   1.71     1.03   0.01   0.06   0.02    0.99 
+  ROPE:Qcur                                   28    0.88   0.91   0.96   0.84     1.04   0.00   0.04   0.03    0.69 
+  MUL_MAT:result_output                        1    5.09   1.91   2.67   1.91     1.00   0.00   0.00   0.00    0.64 
+  RMS_NORM+MUL:ffn_norm                       28    0.43   0.54   0.80   0.26     1.89   0.00   0.04   0.24    0.43 
+  SWIGLU:ffn_swiglu                           28    0.46   0.50   0.93   0.44     1.03   0.00   0.04   0.01    0.38 
+  SET_ROWS:cache_k                            28    0.33   0.37   0.89   0.19     1.76   0.00   0.04   0.14    0.29 
+  RMS_NORM+MUL:attn_norm                      28    0.20   0.24   0.85   0.11     1.81   0.00   0.04   0.09    0.19 
+  ROPE:Kcur                                   28    0.19   0.23   0.80   0.19     1.05   0.00   0.04   0.01    0.19 
+  SET_ROWS:cache_v                            28    0.14   0.20   0.69   0.10     1.42   0.00   0.03   0.06    0.17 
+  MUL_MAT_NX:ffn_gate-15 x ffn_up              1    0.47   0.19   2.50   0.18     1.01   0.00   0.00   0.00    0.07 
+  MUL_MAT_NX:ffn_gate-4 x ffn_up               1    0.46   0.18   2.52   0.18     1.01   0.00   0.00   0.00    0.07 
+  MUL_MAT_NX:ffn_gate-2 x ffn_up               1    0.47   0.18   2.58   0.18     1.02   0.00   0.00   0.00    0.06 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Phi-3.5-mini-instruct-Q4_0_1c_single_ab-_ub1024_d0-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 67.38 ms  period 72.18 ms  gap 4.80 ms  batches 1  ops 421  -> 13.9 t/s (profiled)
+graph: 1c, 421 ops, FA n_kv 1280;  1c 67.07 ms (no 1c reference)
+  1c time split: exec 66.7 ms (99%)  flush 0.4 ms (1%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         32    0.00  29.04   0.00  28.66     1.00   0.38   0.00   0.00   29.04 
+  MUL_MAT:ffn_up                              32    0.00  13.94   0.00  13.94     1.00   0.00   0.00   0.00   13.94 
+  MUL_MAT:wqkv                                32    0.00   8.12   0.00   8.12     1.00   0.00   0.00   0.00    8.12 
+  MUL_MAT+ADD:l_out                           32    0.00   7.46   0.00   7.46     1.00   0.00   0.00   0.00    7.46 
+  MUL_MAT+ADD:node                            31    0.00   3.50   0.00   3.49     1.00   0.02   0.00   0.00    3.50 
+  MUL_MAT:result_output                        1    0.00   1.27   0.00   1.27     1.00   0.00   0.00   0.00    1.27 
+  ROPE:Qcur                                   32    0.00   0.99   0.00   0.99     1.00   0.00   0.00   0.00    0.99 
+  SWIGLU:ffn_swiglu                           32    0.00   0.77   0.00   0.77     1.00   0.00   0.00   0.00    0.77 
+  RMS_NORM+MUL:ffn_norm                       32    0.00   0.50   0.00   0.49     1.00   0.00   0.00   0.00    0.50 
+  SET_ROWS:cache_k                            32    0.00   0.36   0.00   0.35     1.00   0.00   0.00   0.00    0.36 
+  ROPE:Kcur                                   32    0.00   0.32   0.00   0.32     1.00   0.00   0.00   0.00    0.32 
+  SCALE:Qcur                                  32    0.00   0.27   0.00   0.27     1.00   0.00   0.00   0.00    0.27 
+  RMS_NORM+MUL:attn_norm                      32    0.00   0.21   0.00   0.21     1.00   0.00   0.00   0.00    0.21 
+  SET_ROWS:cache_v                            32    0.00   0.16   0.00   0.16     1.00   0.00   0.00   0.00    0.16 
+  MUL_MAT:node                                 1    0.00   0.11   0.00   0.11     1.00   0.00   0.00   0.00    0.11 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Phi-3.5-mini-instruct-Q4_0_3c_row_ab-_ub1024_d0-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 49.26 ms  period 54.09 ms  gap 4.83 ms  batches 1  ops 422  -> 18.5 t/s (profiled)
+  note: 1c graph has 421 ops, 3c has 422; matching by class
+graph: 3c, 422 ops, FA n_kv 1280;  1c 67.1 ms  3c 48.7 ms  speedup 1.38x
+  3c time split: exec 27.5 ms (57%)  flush 0.4 ms (1%)  barrier 0.5 ms (1%)  imbalance 20.2 ms (42%)  [per-op barrier 1.3 us]  solo-op wall 28.38 ms
+  ideal (1c/3) 22.4 ms; lost 26.3 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         32   29.04  28.92   1.00   9.70     2.93   0.35   0.07  18.80   19.24 32
+  MUL_MAT:ffn_up                              32   13.94   5.98   2.33   5.86     1.01   0.00   0.04   0.08    1.33 
+  MUL_MAT+ADD:node                            31    3.50   2.06   1.70   1.90     1.02   0.02   0.04   0.10    0.89 
+  MUL_MAT+ADD:l_out                           32    7.46   3.36   2.22   3.28     1.01   0.00   0.04   0.04    0.87 
+  MUL_MAT:wqkv                                32    8.12   3.53   2.30   3.44     1.01   0.00   0.04   0.05    0.82 
+  ROPE:Qcur                                   32    0.99   1.02   0.97   0.96     1.02   0.00   0.04   0.02    0.69 
+  SWIGLU:ffn_swiglu                           32    0.77   0.79   0.97   0.34     2.18   0.00   0.04   0.41    0.54 
+  RMS_NORM+MUL:ffn_norm                       32    0.50   0.67   0.74   0.39     1.39   0.00   0.04   0.25    0.51 
+  SET_ROWS:cache_k                            32    0.36   0.40   0.90   0.21     1.70   0.00   0.04   0.14    0.28 
+  SCALE:Qcur                                  32    0.27   0.36   0.75   0.30     1.07   0.00   0.04   0.02    0.27 
+  ROPE:Kcur                                   32    0.32   0.36   0.89   0.31     1.03   0.00   0.04   0.01    0.25 
+  SET_ROWS:cache_v                            32    0.16   0.24   0.68   0.12     1.30   0.00   0.04   0.07    0.18 
+  RMS_NORM+MUL:attn_norm                      32    0.21   0.25   0.86   0.13     1.62   0.00   0.04   0.08    0.18 
+  MDEV_GROUP:                                  1    0.00   0.16   0.00   0.01     1.09   0.00   0.00   0.15    0.16 
+  MUL_MAT:result_output                        1    1.27   0.47   2.73   0.47     1.01   0.00   0.00   0.00    0.04 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Phi-3.5-mini-instruct-Q4_0_4c_row_ab-_ub1024_d0-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 36.43 ms  period 40.95 ms  gap 4.52 ms  batches 1  ops 422  -> 24.4 t/s (profiled)
+  note: 1c graph has 421 ops, 4c has 422; matching by class
+graph: 4c, 422 ops, FA n_kv 1280;  1c 67.1 ms  4c 35.1 ms  speedup 1.91x
+  4c time split: exec 31.9 ms (91%)  flush 0.4 ms (1%)  barrier 0.6 ms (2%)  imbalance 2.2 ms (6%)  [per-op barrier 1.5 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 16.8 ms; lost 18.3 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         32   29.04  15.98   1.82  15.18     1.02   0.37   0.09   0.35    8.72 
+  MUL_MAT:ffn_up                              32   13.94   5.33   2.62   5.20     1.02   0.00   0.04   0.09    1.84 
+  MUL_MAT:wqkv                                32    8.12   3.43   2.37   3.31     1.02   0.00   0.05   0.07    1.40 
+  MUL_MAT+ADD:l_out                           32    7.46   3.20   2.33   3.11     1.02   0.00   0.05   0.04    1.33 
+  MUL_MAT+ADD:node                            31    3.50   1.97   1.78   1.86     1.03   0.01   0.06   0.04    1.09 
+  ROPE:Qcur                                   32    0.99   1.08   0.92   0.99     1.04   0.00   0.05   0.04    0.83 
+  SWIGLU:ffn_swiglu                           32    0.77   0.86   0.89   0.33     2.39   0.00   0.05   0.47    0.67 
+  RMS_NORM+MUL:ffn_norm                       32    0.50   0.59   0.84   0.28     1.91   0.00   0.05   0.26    0.47 
+  MDEV_GROUP:                                  1    0.00   0.42   0.00   0.01     1.07   0.00   0.00   0.41    0.42 
+  SET_ROWS:cache_k                            32    0.36   0.42   0.84   0.21     1.86   0.00   0.04   0.17    0.34 
+  SCALE:Qcur                                  32    0.27   0.38   0.72   0.31     1.07   0.00   0.04   0.02    0.31 
+  ROPE:Kcur                                   32    0.32   0.37   0.86   0.31     1.03   0.00   0.04   0.01    0.29 
+  RMS_NORM+MUL:attn_norm                      32    0.21   0.28   0.77   0.13     1.82   0.00   0.04   0.11    0.23 
+  SET_ROWS:cache_v                            32    0.16   0.25   0.65   0.12     1.53   0.00   0.04   0.08    0.21 
+  MUL_MAT:result_output                        1    1.27   0.44   2.87   0.44     1.01   0.00   0.00   0.00    0.13 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Phi-3.5-mini-instruct-Q4_0_1c_single_ab-_ub1024_d15360-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 261.40 ms  period 263.57 ms  gap 2.16 ms  batches 3  ops 421  -> 3.8 t/s (profiled)
+graph: 1c, 421 ops, FA n_kv 16640;  1c 259.49 ms (no 1c reference)
+  1c time split: exec 259.1 ms (100%)  flush 0.4 ms (0%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         32    0.00 221.35   0.00 220.98     1.00   0.37   0.00   0.00  221.35 
+  MUL_MAT:ffn_up                              32    0.00  13.91   0.00  13.90     1.00   0.00   0.00   0.00   13.91 
+  MUL_MAT:wqkv                                32    0.00   8.02   0.00   8.02     1.00   0.00   0.00   0.00    8.02 
+  MUL_MAT+ADD:l_out                           32    0.00   7.43   0.00   7.42     1.00   0.00   0.00   0.00    7.43 
+  MUL_MAT+ADD:node                            31    0.00   3.54   0.00   3.52     1.00   0.01   0.00   0.00    3.54 
+  MUL_MAT:result_output                        1    0.00   1.28   0.00   1.28     1.00   0.00   0.00   0.00    1.28 
+  ROPE:Qcur                                   32    0.00   1.13   0.00   1.13     1.00   0.00   0.00   0.00    1.13 
+  SWIGLU:ffn_swiglu                           32    0.00   0.77   0.00   0.76     1.00   0.00   0.00   0.00    0.77 
+  RMS_NORM+MUL:ffn_norm                       32    0.00   0.51   0.00   0.50     1.00   0.00   0.00   0.00    0.51 
+  SET_ROWS:cache_k                            32    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  ROPE:Kcur                                   32    0.00   0.32   0.00   0.32     1.00   0.00   0.00   0.00    0.32 
+  SCALE:Qcur                                  32    0.00   0.28   0.00   0.28     1.00   0.00   0.00   0.00    0.28 
+  RMS_NORM+MUL:attn_norm                      32    0.00   0.21   0.00   0.21     1.00   0.00   0.00   0.00    0.21 
+  SET_ROWS:cache_v                            32    0.00   0.19   0.00   0.19     1.00   0.00   0.00   0.00    0.19 
+  MUL_MAT:node                                 1    0.00   0.11   0.00   0.11     1.00   0.00   0.00   0.00    0.11 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Phi-3.5-mini-instruct-Q4_0_3c_row_ab-_ub1024_d15360-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 384.68 ms  period 387.67 ms  gap 2.99 ms  batches 3  ops 424  -> 2.6 t/s (profiled)
+  note: 1c graph has 421 ops, 3c has 424; matching by class
+graph: 3c, 424 ops, FA n_kv 16640;  1c 259.5 ms  3c 382.3 ms  speedup 0.68x
+  3c time split: exec 138.7 ms (36%)  flush 0.4 ms (0%)  barrier 0.6 ms (0%)  imbalance 242.7 ms (63%)  [per-op barrier 1.3 us]  solo-op wall 360.65 ms
+  ideal (1c/3) 86.5 ms; lost 295.8 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         32  221.35 361.27   0.61 120.47     2.99   0.38   0.06 240.36  287.48 32
+  MUL_MAT:ffn_up                              32   13.91   5.96   2.33   5.85     1.01   0.00   0.04   0.07    1.32 
+  MUL_MAT+ADD:node                            31    3.54   2.15   1.65   1.96     1.04   0.02   0.05   0.12    0.97 
+  MUL_MAT+ADD:l_out                           32    7.43   3.44   2.16   3.34     1.02   0.00   0.04   0.05    0.96 
+  MDEV_GROUP:                                  3    0.00   0.89   0.00   0.02     1.06   0.00   0.00   0.87    0.89 
+  MUL_MAT:wqkv                                32    8.02   3.56   2.26   3.46     1.02   0.00   0.04   0.05    0.88 
+  ROPE:Qcur                                   32    1.13   1.12   1.01   1.03     1.05   0.00   0.04   0.05    0.74 
+  SWIGLU:ffn_swiglu                           32    0.77   0.87   0.88   0.39     2.08   0.00   0.05   0.43    0.62 
+  RMS_NORM+MUL:ffn_norm                       32    0.51   0.72   0.71   0.40     1.43   0.00   0.04   0.28    0.55 
+  SET_ROWS:cache_k                            32    0.43   0.46   0.93   0.23     1.84   0.00   0.03   0.19    0.32 
+  SCALE:Qcur                                  32    0.28   0.38   0.73   0.32     1.08   0.00   0.04   0.02    0.29 
+  ROPE:Kcur                                   32    0.32   0.37   0.87   0.32     1.04   0.00   0.04   0.01    0.26 
+  RMS_NORM+MUL:attn_norm                      32    0.21   0.28   0.75   0.14     1.70   0.00   0.04   0.10    0.21 
+  SET_ROWS:cache_v                            32    0.19   0.26   0.73   0.14     1.55   0.00   0.04   0.09    0.20 
+  MUL_MAT:result_output                        1    1.28   0.49   2.59   0.49     1.01   0.00   0.00   0.00    0.07 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Phi-3.5-mini-instruct-Q4_0_4c_row_ab-_ub1024_d15360-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 428.73 ms  period 429.81 ms  gap 1.08 ms  batches 3  ops 424  -> 2.3 t/s (profiled)
+  note: 1c graph has 421 ops, 4c has 424; matching by class
+graph: 4c, 424 ops, FA n_kv 16640;  1c 259.5 ms  4c 425.3 ms  speedup 0.61x
+  4c time split: exec 414.5 ms (97%)  flush 0.4 ms (0%)  barrier 0.7 ms (0%)  imbalance 9.7 ms (2%)  [per-op barrier 1.6 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 64.9 ms; lost 360.4 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         32  221.35 404.79   0.55 397.74     1.02   0.37   0.09   6.59  349.46 
+  MUL_MAT:ffn_up                              32   13.91   5.26   2.64   5.09     1.02   0.00   0.05   0.12    1.79 
+  MDEV_GROUP:                                  3    0.00   1.56   0.00   0.02     1.01   0.00   0.00   1.54    1.56 
+  MUL_MAT:wqkv                                32    8.02   3.37   2.38   3.25     1.03   0.00   0.04   0.07    1.36 
+  MUL_MAT+ADD:l_out                           32    7.43   3.13   2.38   3.04     1.02   0.00   0.04   0.04    1.27 
+  MUL_MAT+ADD:node                            31    3.54   2.09   1.69   1.97     1.02   0.01   0.08   0.04    1.21 
+  ROPE:Qcur                                   32    1.13   1.20   0.94   1.11     1.04   0.00   0.05   0.04    0.92 
+  SWIGLU:ffn_swiglu                           32    0.77   0.89   0.86   0.35     2.39   0.00   0.05   0.49    0.70 
+  RMS_NORM+MUL:ffn_norm                       32    0.51   0.62   0.82   0.29     1.93   0.00   0.04   0.28    0.49 
+  SET_ROWS:cache_k                            32    0.43   0.46   0.93   0.21     2.00   0.00   0.04   0.21    0.35 
+  SCALE:Qcur                                  32    0.28   0.40   0.69   0.34     1.08   0.00   0.04   0.02    0.33 
+  ROPE:Kcur                                   32    0.32   0.38   0.85   0.32     1.05   0.00   0.05   0.01    0.30 
+  SET_ROWS:cache_v                            32    0.19   0.28   0.69   0.13     1.67   0.00   0.04   0.11    0.23 
+  RMS_NORM+MUL:attn_norm                      32    0.21   0.28   0.73   0.13     1.85   0.00   0.04   0.11    0.23 
+  MUL_MAT:result_output                        1    1.28   0.45   2.84   0.45     1.00   0.00   0.00   0.00    0.13 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3-4B-Instruct_Q4_1c_single_ab-_ub1024_d0-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 57.13 ms  period 60.62 ms  gap 3.49 ms  batches 1  ops 509  -> 16.5 t/s (profiled)
+graph: 1c, 509 ops, FA n_kv 1280;  1c 56.72 ms (no 1c reference)
+  1c time split: exec 56.2 ms (99%)  flush 0.5 ms (1%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         36    0.00  12.15   0.00  11.71     1.00   0.44   0.00   0.00   12.15 
+  MUL_MAT+ADD:l_out                           36    0.00   8.62   0.00   8.61     1.00   0.00   0.00   0.00    8.62 
+  MUL_MAT:result_output                        1    0.00   5.03   0.00   5.02     1.00   0.00   0.00   0.00    5.03 
+  MUL_MAT+ADD:ffn_inp                         35    0.00   4.56   0.00   4.55     1.00   0.01   0.00   0.00    4.56 
+  ROPE:Qcur                                   36    0.00   1.03   0.00   1.03     1.00   0.00   0.00   0.00    1.03 
+  SWIGLU:ffn_swiglu                           36    0.00   0.63   0.00   0.62     1.00   0.01   0.00   0.00    0.63 
+  RMS_NORM+MUL:ffn_norm                       36    0.00   0.54   0.00   0.54     1.00   0.00   0.00   0.00    0.54 
+  MUL_MAT_NX:ffn_gate-10 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-2 x ffn_up               1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-31 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-35 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-15 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-20 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-33 x ffn_up              1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+  MUL_MAT_NX:ffn_gate-3 x ffn_up               1    0.00   0.47   0.00   0.47     1.00   0.00   0.00   0.00    0.47 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3-4B-Instruct_Q4_3c_row_ab-_ub1024_d0-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 34.87 ms  period 37.85 ms  gap 2.99 ms  batches 1  ops 510  -> 26.4 t/s (profiled)
+  note: 1c graph has 509 ops, 3c has 510; matching by class
+graph: 3c, 510 ops, FA n_kv 1280;  1c 56.7 ms  3c 33.8 ms  speedup 1.68x
+  3c time split: exec 24.1 ms (71%)  flush 0.4 ms (1%)  barrier 0.7 ms (2%)  imbalance 8.6 ms (25%)  [per-op barrier 1.3 us]  solo-op wall 10.88 ms
+  ideal (1c/3) 18.9 ms; lost 14.9 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         36   12.15  11.48   1.06   3.89     2.80   0.40   0.08   7.12    7.43 36
+  MUL_MAT+ADD:l_out                           36    8.62   3.88   2.22   3.76     1.02   0.00   0.05   0.06    1.01 
+  MUL_MAT+ADD:ffn_inp                         35    4.56   2.48   1.84   2.28     1.03   0.02   0.05   0.13    0.96 
+  ROPE:Qcur                                   36    1.03   0.97   1.06   0.90     1.02   0.00   0.05   0.02    0.63 
+  RMS_NORM+MUL:ffn_norm                       36    0.54   0.70   0.78   0.41     1.37   0.00   0.04   0.24    0.51 
+  RMS_NORM+MUL:Qcur_normed                    36    0.28   0.53   0.53   0.39     1.26   0.00   0.04   0.10    0.44 
+  MDEV_GROUP:                                  1    0.00   0.40   0.00   0.01     1.00   0.00   0.00   0.39    0.40 
+  SWIGLU:ffn_swiglu                           36    0.63   0.58   1.08   0.51     1.06   0.01   0.04   0.02    0.37 
+  SET_ROWS:cache_k                            36    0.42   0.44   0.97   0.25     1.61   0.00   0.04   0.15    0.30 
+  RMS_NORM+MUL:Kcur_normed                    36    0.24   0.29   0.82   0.24     1.07   0.00   0.04   0.01    0.21 
+  RMS_NORM+MUL:attn_norm                      36    0.25   0.28   0.91   0.15     1.56   0.00   0.04   0.09    0.20 
+  ROPE:Kcur                                   36    0.24   0.27   0.89   0.21     1.04   0.00   0.05   0.01    0.19 
+  SET_ROWS:cache_v                            36    0.17   0.20   0.87   0.12     1.24   0.00   0.04   0.03    0.14 
+  MUL_MAT:result_output                        1    5.03   1.80   2.79   1.80     1.01   0.00   0.00   0.00    0.13 
+  MUL_MAT_NX:ffn_gate-32 x ffn_up              1    0.46   0.19   2.39   0.19     1.02   0.00   0.00   0.00    0.04 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3-4B-Instruct_Q4_4c_row_ab-_ub1024_d0-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 28.52 ms  period 31.26 ms  gap 2.74 ms  batches 1  ops 510  -> 32.0 t/s (profiled)
+  note: 1c graph has 509 ops, 4c has 510; matching by class
+graph: 4c, 510 ops, FA n_kv 1280;  1c 56.7 ms  4c 27.7 ms  speedup 2.05x
+  4c time split: exec 24.3 ms (88%)  flush 0.4 ms (2%)  barrier 0.8 ms (3%)  imbalance 2.2 ms (8%)  [per-op barrier 1.5 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 14.2 ms; lost 13.5 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         36   12.15   5.69   2.14   5.07     1.03   0.41   0.10   0.12    2.65 
+  MUL_MAT+ADD:l_out                           36    8.62   3.50   2.46   3.40     1.02   0.00   0.05   0.05    1.35 
+  MUL_MAT+ADD:ffn_inp                         35    4.56   2.40   1.90   2.30     1.02   0.01   0.06   0.03    1.26 
+  MDEV_GROUP:                                  1    0.00   1.00   0.00   0.01     1.00   0.00   0.00   1.00    1.00 
+  ROPE:Qcur                                   36    1.03   1.00   1.03   0.91     1.04   0.00   0.05   0.03    0.74 
+  MUL_MAT:result_output                        1    5.03   1.84   2.73   1.84     1.00   0.00   0.00   0.00    0.59 
+  RMS_NORM+MUL:ffn_norm                       36    0.54   0.67   0.81   0.31     1.97   0.00   0.05   0.31    0.53 
+  RMS_NORM+MUL:Qcur_normed                    36    0.28   0.59   0.48   0.45     1.21   0.00   0.05   0.09    0.52 
+  SWIGLU:ffn_swiglu                           36    0.63   0.64   0.99   0.55     1.05   0.01   0.06   0.02    0.48 
+  SET_ROWS:cache_k                            36    0.42   0.49   0.87   0.24     1.85   0.00   0.05   0.20    0.38 
+  RMS_NORM+MUL:Kcur_normed                    36    0.24   0.30   0.78   0.24     1.07   0.00   0.05   0.01    0.25 
+  RMS_NORM+MUL:attn_norm                      36    0.25   0.31   0.83   0.14     1.74   0.00   0.05   0.11    0.24 
+  ROPE:Kcur                                   36    0.24   0.27   0.88   0.21     1.05   0.00   0.05   0.01    0.21 
+  SET_ROWS:cache_v                            36    0.17   0.24   0.70   0.12     1.48   0.00   0.05   0.08    0.20 
+  MUL_MAT_NX:ffn_gate-35 x ffn_up              1    0.47   0.19   2.54   0.17     1.06   0.00   0.00   0.01    0.07 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3-4B-Instruct_Q4_1c_single_ab-_ub1024_d15360-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 126.79 ms  period 129.92 ms  gap 3.13 ms  batches 1  ops 509  -> 7.7 t/s (profiled)
+graph: 1c, 509 ops, FA n_kv 16640;  1c 126.38 ms (no 1c reference)
+  1c time split: exec 125.9 ms (100%)  flush 0.5 ms (0%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         36    0.00  83.42   0.00  83.00     1.00   0.42   0.00   0.00   83.42 
+  MUL_MAT+ADD:l_out                           36    0.00   8.31   0.00   8.30     1.00   0.00   0.00   0.00    8.31 
+  MUL_MAT:result_output                        1    0.00   5.01   0.00   5.01     1.00   0.00   0.00   0.00    5.01 
+  MUL_MAT+ADD:ffn_inp                         35    0.00   4.41   0.00   4.40     1.00   0.01   0.00   0.00    4.41 
+  ROPE:Qcur                                   36    0.00   1.06   0.00   1.05     1.00   0.00   0.00   0.00    1.06 
+  SWIGLU:ffn_swiglu                           36    0.00   0.61   0.00   0.60     1.00   0.01   0.00   0.00    0.61 
+  RMS_NORM+MUL:ffn_norm                       36    0.00   0.54   0.00   0.53     1.00   0.00   0.00   0.00    0.54 
+  MUL_MAT_NX:ffn_gate-22 x ffn_up              1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-35 x ffn_up              1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-6 x ffn_up               1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-16 x ffn_up              1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-18 x ffn_up              1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-21 x ffn_up              1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-24 x ffn_up              1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-2 x ffn_up               1    0.00   0.45   0.00   0.44     1.00   0.00   0.00   0.00    0.45 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3-4B-Instruct_Q4_3c_row_ab-_ub1024_d15360-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 120.62 ms  period 123.86 ms  gap 3.24 ms  batches 1  ops 510  -> 8.1 t/s (profiled)
+  note: 1c graph has 509 ops, 3c has 510; matching by class
+graph: 3c, 510 ops, FA n_kv 16640;  1c 126.4 ms  3c 120.1 ms  speedup 1.05x
+  3c time split: exec 53.7 ms (45%)  flush 0.5 ms (0%)  barrier 0.6 ms (1%)  imbalance 65.4 ms (54%)  [per-op barrier 1.2 us]  solo-op wall 96.40 ms
+  ideal (1c/3) 42.1 ms; lost 78.0 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         36   83.42  97.09   0.86  32.40     2.98   0.42   0.07  64.21   69.28 36
+  MUL_MAT+ADD:l_out                           36    8.31   4.00   2.08   3.89     1.02   0.00   0.04   0.06    1.23 
+  MUL_MAT+ADD:ffn_inp                         35    4.41   2.66   1.66   2.45     1.05   0.02   0.05   0.14    1.19 
+  ROPE:Qcur                                   36    1.06   1.05   1.01   0.95     1.06   0.00   0.04   0.06    0.70 
+  RMS_NORM+MUL:ffn_norm                       36    0.54   0.75   0.71   0.44     1.35   0.00   0.04   0.27    0.57 
+  RMS_NORM+MUL:Qcur_normed                    36    0.26   0.57   0.45   0.43     1.24   0.00   0.04   0.09    0.49 
+  SWIGLU:ffn_swiglu                           36    0.61   0.66   0.94   0.56     1.04   0.01   0.05   0.03    0.45 
+  SET_ROWS:cache_k                            36    0.41   0.46   0.89   0.26     1.70   0.00   0.04   0.17    0.33 
+  MUL_MAT:result_output                        1    5.01   1.95   2.57   1.95     1.00   0.00   0.00   0.00    0.28 
+  RMS_NORM+MUL:attn_norm                      36    0.23   0.30   0.78   0.16     1.61   0.00   0.04   0.10    0.22 
+  RMS_NORM+MUL:Kcur_normed                    36    0.22   0.29   0.77   0.24     1.05   0.00   0.04   0.01    0.22 
+  ROPE:Kcur                                   36    0.25   0.27   0.95   0.22     1.04   0.00   0.04   0.01    0.18 
+  SET_ROWS:cache_v                            36    0.17   0.23   0.73   0.13     1.34   0.00   0.04   0.06    0.17 
+  MDEV_GROUP:                                  1    0.00   0.06   0.00   0.01     1.00   0.00   0.00   0.05    0.06 
+  MUL_MAT_NX:ffn_gate-29 x ffn_up              1    0.44   0.20   2.18   0.20     1.02   0.00   0.00   0.00    0.06 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3-4B-Instruct_Q4_4c_row_ab-_ub1024_d15360-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 69.54 ms  period 70.50 ms  gap 0.96 ms  batches 1  ops 510  -> 14.2 t/s (profiled)
+  note: 1c graph has 509 ops, 4c has 510; matching by class
+graph: 4c, 510 ops, FA n_kv 16640;  1c 126.4 ms  4c 66.9 ms  speedup 1.89x
+  4c time split: exec 63.1 ms (94%)  flush 0.5 ms (1%)  barrier 0.8 ms (1%)  imbalance 2.5 ms (4%)  [per-op barrier 1.5 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 31.6 ms; lost 35.3 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         36   83.42  44.89   1.86  43.74     1.01   0.42   0.10   0.64   24.03 
+  MUL_MAT+ADD:l_out                           36    8.31   3.52   2.36   3.41     1.02   0.00   0.05   0.06    1.44 
+  MUL_MAT+ADD:ffn_inp                         35    4.41   2.52   1.75   2.39     1.03   0.02   0.07   0.04    1.42 
+  ROPE:Qcur                                   36    1.06   1.07   0.99   0.96     1.06   0.00   0.05   0.06    0.81 
+  MDEV_GROUP:                                  1    0.00   0.81   0.00   0.01     1.03   0.00   0.00   0.80    0.81 
+  MUL_MAT:result_output                        1    5.01   1.83   2.73   1.83     1.01   0.00   0.00   0.00    0.58 
+  RMS_NORM+MUL:ffn_norm                       36    0.54   0.70   0.77   0.33     1.95   0.00   0.05   0.32    0.56 
+  RMS_NORM+MUL:Qcur_normed                    36    0.26   0.60   0.43   0.45     1.21   0.00   0.05   0.09    0.53 
+  SWIGLU:ffn_swiglu                           36    0.61   0.63   0.97   0.55     1.04   0.01   0.05   0.02    0.48 
+  SET_ROWS:cache_k                            36    0.41   0.47   0.88   0.24     1.82   0.00   0.04   0.19    0.37 
+  RMS_NORM+MUL:attn_norm                      36    0.23   0.31   0.74   0.14     1.76   0.00   0.05   0.12    0.25 
+  RMS_NORM+MUL:Kcur_normed                    36    0.22   0.30   0.74   0.24     1.05   0.00   0.05   0.01    0.25 
+  SET_ROWS:cache_v                            36    0.17   0.25   0.66   0.13     1.41   0.00   0.05   0.08    0.21 
+  ROPE:Kcur                                   36    0.25   0.26   0.97   0.21     1.03   0.00   0.05   0.01    0.20 
+  MUL_MAT_NX:ffn_gate-17 x ffn_up              1    0.44   0.18   2.47   0.17     1.03   0.00   0.00   0.00    0.07 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3.5-4B-Q4_1c_single_ab-_ub1024_d0-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 52.89 ms  period 56.16 ms  gap 3.27 ms  batches 1  ops 669  -> 17.8 t/s (profiled)
+graph: 1c, 669 ops, FA n_kv 1280;  1c 52.44 ms (no 1c reference)
+  1c time split: exec 52.1 ms (99%)  flush 0.3 ms (1%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT:result_output                        1    0.00   8.21   0.00   8.21     1.00   0.00   0.00   0.00    8.21 
+  MUL_MAT+ADD:l_out                           32    0.00   7.33   0.00   7.32     1.00   0.00   0.00   0.00    7.33 
+  MUL_MAT+ADD:attn_residual                   31    0.00   3.42   0.00   3.42     1.00   0.00   0.00   0.00    3.42 
+  FLASH_ATTN_EXT:node                          8    0.00   2.08   0.00   1.97     1.00   0.12   0.00   0.00    2.08 
+  GET_ROWS:node                               50    0.00   1.16   0.00   1.16     1.00   0.00   0.00   0.00    1.16 
+  MUL_MAT_NX:ffn_gate-19 x ffn_up              1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-21 x ffn_up              1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-27 x ffn_up              1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-3 x ffn_up               1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-11 x ffn_up              1    0.00   0.45   0.00   0.45     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-20 x ffn_up              1    0.00   0.45   0.00   0.44     1.00   0.00   0.00   0.00    0.45 
+  MUL_MAT_NX:ffn_gate-8 x ffn_up               1    0.00   0.44   0.00   0.44     1.00   0.00   0.00   0.00    0.44 
+  MUL_MAT_NX:ffn_gate-22 x ffn_up              1    0.00   0.44   0.00   0.44     1.00   0.00   0.00   0.00    0.44 
+  MUL_MAT_NX:ffn_gate-31 x ffn_up              1    0.00   0.44   0.00   0.44     1.00   0.00   0.00   0.00    0.44 
+  MUL_MAT_NX:ffn_gate-23 x ffn_up              1    0.00   0.44   0.00   0.44     1.00   0.00   0.00   0.00    0.44 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3.5-4B-Q4_3c_row_ab-_ub1024_d0-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 29.76 ms  period 33.35 ms  gap 3.59 ms  batches 1  ops 670  -> 30.0 t/s (profiled)
+  note: 1c graph has 669 ops, 3c has 670; matching by class
+graph: 3c, 670 ops, FA n_kv 1280;  1c 52.4 ms  3c 29.2 ms  speedup 1.79x
+  3c time split: exec 24.9 ms (85%)  flush 0.3 ms (1%)  barrier 0.8 ms (3%)  imbalance 3.1 ms (11%)  [per-op barrier 1.2 us]  solo-op wall 2.36 ms
+  ideal (1c/3) 17.5 ms; lost 11.7 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                          8    2.08   2.26   0.92   0.76     2.76   0.11   0.02   1.37    1.56 8
+  GET_ROWS:node                               50    1.16   1.49   0.78   0.64     2.22   0.00   0.06   0.79    1.10 5
+  MUL_MAT+ADD:l_out                           32    7.33   3.37   2.17   3.28     1.02   0.00   0.04   0.06    0.93 
+  MUL_MAT+ADD:attn_residual                   31    3.42   1.73   1.98   1.65     1.02   0.00   0.04   0.04    0.59 
+  MUL_MAT:result_output                        1    8.21   3.19   2.57   3.19     1.01   0.00   0.00   0.00    0.45 
+  SWIGLU:ffn_swiglu                           32    0.37   0.36   1.05   0.29     1.05   0.01   0.04   0.01    0.23 
+  RMS_NORM+MUL:attn_post_norm                 32    0.25   0.30   0.82   0.17     1.50   0.00   0.04   0.10    0.22 
+  RMS_NORM+MUL:attn_norm                      32    0.26   0.30   0.85   0.17     1.54   0.00   0.04   0.09    0.22 
+  SSM_CONV:conv_output_raw                    24    0.32   0.32   1.01   0.27     1.03   0.01   0.03   0.01    0.21 
+  ROPE:Qcur                                    8    0.30   0.31   0.98   0.29     1.03   0.00   0.01   0.01    0.21 
+  CONCAT:conv_input                           24    0.34   0.31   1.08   0.27     1.04   0.01   0.03   0.01    0.20 
+  RMS_NORM+SCALE:q_conv_predelta              24    0.21   0.27   0.80   0.22     1.05   0.00   0.03   0.01    0.20 
+  RMS_NORM+MUL:node                           24    0.18   0.25   0.71   0.20     1.11   0.00   0.03   0.02    0.19 
+  ADD:node                                    24    0.23   0.27   0.86   0.19     1.25   0.00   0.03   0.05    0.19 
+  SILU:conv_output_silu                       24    0.25   0.27   0.95   0.23     1.05   0.00   0.03   0.01    0.18 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3.5-4B-Q4_4c_row_ab-_ub1024_d0-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 27.71 ms  period 30.74 ms  gap 3.03 ms  batches 1  ops 670  -> 32.5 t/s (profiled)
+  note: 1c graph has 669 ops, 4c has 670; matching by class
+graph: 4c, 670 ops, FA n_kv 1280;  1c 52.4 ms  4c 26.5 ms  speedup 1.98x
+  4c time split: exec 23.1 ms (87%)  flush 0.3 ms (1%)  barrier 1.0 ms (4%)  imbalance 2.1 ms (8%)  [per-op barrier 1.4 us]  solo-op wall 0.10 ms
+  ideal (1c/4) 13.1 ms; lost 13.4 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT+ADD:l_out                           32    7.33   3.18   2.31   3.06     1.02   0.00   0.05   0.06    1.35 
+  GET_ROWS:node                               50    1.16   1.49   0.78   0.54     2.61   0.00   0.07   0.88    1.20 2
+  MUL_MAT:result_output                        1    8.21   2.99   2.74   2.99     1.01   0.00   0.00   0.00    0.94 
+  MUL_MAT+ADD:attn_residual                   31    3.42   1.59   2.16   1.51     1.02   0.00   0.05   0.02    0.73 
+  FLASH_ATTN_EXT:node                          8    2.08   1.15   1.82   0.99     1.02   0.11   0.02   0.02    0.63 
+  MDEV_GROUP:                                  1    0.00   0.30   0.00   0.01     1.07   0.00   0.00   0.29    0.30 
+  SWIGLU:ffn_swiglu                           32    0.37   0.37   1.01   0.29     1.07   0.01   0.05   0.02    0.27 
+  SSM_CONV:conv_output_raw                    24    0.32   0.33   0.98   0.27     1.03   0.01   0.04   0.01    0.25 
+  RMS_NORM+MUL:attn_norm                      32    0.26   0.30   0.84   0.15     1.68   0.00   0.04   0.11    0.24 
+  RMS_NORM+MUL:attn_post_norm                 32    0.25   0.30   0.83   0.15     1.69   0.00   0.04   0.11    0.24 
+  ROPE:Qcur                                    8    0.30   0.31   0.96   0.29     1.03   0.00   0.01   0.01    0.24 
+  CONCAT:conv_input                           24    0.34   0.32   1.08   0.26     1.04   0.01   0.03   0.01    0.23 
+  RMS_NORM+MUL:node                           24    0.18   0.27   0.66   0.21     1.10   0.00   0.03   0.02    0.23 
+  ADD:node                                    24    0.23   0.27   0.86   0.18     1.28   0.00   0.03   0.05    0.21 
+  SILU:conv_output_silu                       24    0.25   0.27   0.93   0.23     1.05   0.00   0.03   0.01    0.21 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3.5-4B-Q4_1c_single_ab-_ub1024_d15360-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 61.49 ms  period 64.78 ms  gap 3.29 ms  batches 1  ops 669  -> 15.4 t/s (profiled)
+graph: 1c, 669 ops, FA n_kv 16640;  1c 61.06 ms (no 1c reference)
+  1c time split: exec 60.7 ms (99%)  flush 0.3 ms (1%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                          8    0.00  12.18   0.00  12.07     1.00   0.11   0.00   0.00   12.18 
+  MUL_MAT:result_output                        1    0.00   8.18   0.00   8.18     1.00   0.00   0.00   0.00    8.18 
+  MUL_MAT+ADD:l_out                           32    0.00   7.12   0.00   7.12     1.00   0.00   0.00   0.00    7.12 
+  MUL_MAT+ADD:attn_residual                   31    0.00   3.31   0.00   3.31     1.00   0.00   0.00   0.00    3.31 
+  GET_ROWS:node                               50    0.00   1.13   0.00   1.13     1.00   0.00   0.00   0.00    1.13 
+  MUL_MAT_NX:ffn_gate-7 x ffn_up               1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:ffn_gate-31 x ffn_up              1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:ffn_gate-19 x ffn_up              1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:ffn_gate-11 x ffn_up              1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:ffn_gate-23 x ffn_up              1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:ffn_gate-6 x ffn_up               1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:ffn_gate-26 x ffn_up              1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:ffn_gate-21 x ffn_up              1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:ffn_gate-27 x ffn_up              1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:ffn_gate-15 x ffn_up              1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3.5-4B-Q4_3c_row_ab-_ub1024_d15360-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 38.66 ms  period 42.50 ms  gap 3.83 ms  batches 1  ops 670  -> 23.5 t/s (profiled)
+  note: 1c graph has 669 ops, 3c has 670; matching by class
+graph: 3c, 670 ops, FA n_kv 16640;  1c 61.1 ms  3c 38.1 ms  speedup 1.60x
+  3c time split: exec 27.4 ms (72%)  flush 0.3 ms (1%)  barrier 0.7 ms (2%)  imbalance 9.7 ms (25%)  [per-op barrier 1.1 us]  solo-op wall 12.05 ms
+  ideal (1c/3) 20.4 ms; lost 17.7 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                          8   12.18  12.20   1.00   4.07     2.96   0.10   0.02   8.01    8.14 8
+  MUL_MAT+ADD:l_out                           32    7.12   3.25   2.19   3.15     1.02   0.00   0.04   0.07    0.88 
+  GET_ROWS:node                               50    1.13   1.20   0.94   0.55     2.10   0.00   0.05   0.60    0.82 
+  MUL_MAT+ADD:attn_residual                   31    3.31   1.67   1.98   1.60     1.02   0.00   0.03   0.03    0.57 
+  MUL_MAT:result_output                        1    8.18   3.11   2.63   3.11     1.01   0.00   0.00   0.00    0.39 
+  SWIGLU:ffn_swiglu                           32    0.36   0.33   1.09   0.28     1.04   0.01   0.03   0.01    0.21 
+  RMS_NORM+MUL:attn_post_norm                 32    0.23   0.28   0.82   0.16     1.54   0.00   0.03   0.09    0.21 
+  MDEV_GROUP:                                  1    0.00   0.20   0.00   0.01     1.00   0.00   0.00   0.19    0.20 
+  RMS_NORM+MUL:node                           24    0.18   0.26   0.70   0.20     1.11   0.00   0.03   0.02    0.20 
+  SSM_CONV:conv_output_raw                    24    0.32   0.30   1.07   0.26     1.04   0.01   0.02   0.01    0.19 
+  CONCAT:conv_input                           24    0.35   0.30   1.14   0.26     1.03   0.01   0.03   0.01    0.19 
+  RMS_NORM+MUL:attn_norm                      32    0.23   0.26   0.87   0.15     1.50   0.00   0.03   0.08    0.19 
+  ROPE:Qcur                                    8    0.29   0.28   1.04   0.26     1.02   0.00   0.01   0.00    0.18 
+  ADD:node                                    24    0.22   0.25   0.88   0.19     1.22   0.00   0.02   0.04    0.18 
+  SOFTPLUS:a_softplus                         24    0.23   0.25   0.94   0.18     1.25   0.00   0.03   0.04    0.17 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof/profile/bench_Qwen3.5-4B-Q4_4c_row_ab-_ub1024_d15360-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 30.70 ms  period 32.76 ms  gap 2.06 ms  batches 1  ops 670  -> 30.5 t/s (profiled)
+  note: 1c graph has 669 ops, 4c has 670; matching by class
+graph: 4c, 670 ops, FA n_kv 16640;  1c 61.1 ms  4c 28.9 ms  speedup 2.11x
+  4c time split: exec 25.3 ms (88%)  flush 0.3 ms (1%)  barrier 1.0 ms (4%)  imbalance 2.3 ms (8%)  [per-op barrier 1.5 us]  solo-op wall 0.00 ms
+  ideal (1c/4) 15.3 ms; lost 13.6 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT+ADD:l_out                           32    7.12   3.10   2.30   2.99     1.02   0.00   0.06   0.05    1.32 
+  MUL_MAT:result_output                        1    8.18   3.02   2.71   3.01     1.02   0.00   0.00   0.00    0.97 
+  GET_ROWS:node                               50    1.13   1.23   0.92   0.48     2.43   0.00   0.08   0.68    0.95 
+  FLASH_ATTN_EXT:node                          8   12.18   3.86   3.15   3.62     1.03   0.10   0.02   0.11    0.82 
+  MUL_MAT+ADD:attn_residual                   31    3.31   1.56   2.12   1.49     1.02   0.00   0.05   0.02    0.73 
+  MDEV_GROUP:                                  1    0.00   0.70   0.00   0.01     1.10   0.00   0.00   0.69    0.70 
+  SWIGLU:ffn_swiglu                           32    0.36   0.34   1.07   0.27     1.05   0.01   0.05   0.01    0.25 
+  RMS_NORM+MUL:attn_post_norm                 32    0.23   0.29   0.80   0.15     1.65   0.00   0.05   0.10    0.23 
+  RMS_NORM+MUL:node                           24    0.18   0.28   0.65   0.21     1.10   0.00   0.04   0.02    0.23 
+  SSM_CONV:conv_output_raw                    24    0.32   0.31   1.03   0.26     1.04   0.01   0.04   0.00    0.23 
+  RMS_NORM+MUL:attn_norm                      32    0.23   0.28   0.82   0.14     1.62   0.00   0.05   0.09    0.22 
+  CONCAT:conv_input                           24    0.35   0.31   1.14   0.26     1.05   0.01   0.04   0.01    0.22 
+  ROPE:Qcur                                    8    0.29   0.28   1.02   0.26     1.02   0.00   0.01   0.01    0.21 
+  SILU:conv_output_silu                       24    0.25   0.27   0.92   0.23     1.04   0.00   0.03   0.01    0.21 
+  RMS_NORM+SCALE:q_conv_predelta              24    0.21   0.26   0.81   0.22     1.02   0.00   0.03   0.01    0.21 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof-moe/profile/bench_Qwen3.5-35B-A3B-UD-Q4_K_M_1c_single_ab-_ub1024_d0-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 58.76 ms  period 59.37 ms  gap 0.61 ms  batches 1  ops 1505  -> 16.8 t/s (profiled)
+graph: 1c, 1505 ops, FA n_kv 1280;  1c 57.89 ms (no 1c reference)
+  1c time split: exec 57.9 ms (100%)  flush 0.0 ms (0%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  MUL_MAT:result_output                        1    0.00   6.58   0.00   6.58     1.00   0.00   0.00   0.00    6.58 
+  MUL_MAT+ADD:attn_residual                   39    0.00   5.68   0.00   5.68     1.00   0.00   0.00   0.00    5.68 
+  MUL_MAT_ID:ffn_moe_down                     40    0.00   4.54   0.00   4.54     1.00   0.00   0.00   0.00    4.54 
+  GET_ROWS:node                               62    0.00   1.63   0.00   1.63     1.00   0.00   0.00   0.00    1.63 
+  FLASH_ATTN_EXT:node                         10    0.00   1.28   0.00   1.28     1.00   0.00   0.00   0.00    1.28 
+  MUL_MAT:ffn_moe_logits                      40    0.00   1.09   0.00   1.09     1.00   0.00   0.00   0.00    1.09 
+  MUL_MAT:ffn_shexp                           40    0.00   0.98   0.00   0.98     1.00   0.00   0.00   0.00    0.98 
+  ARGSORT:ffn_moe_argsort                     40    0.00   0.53   0.00   0.53     1.00   0.00   0.00   0.00    0.53 
+  MUL_MAT+ADD:node                            30    0.00   0.52   0.00   0.52     1.00   0.00   0.00   0.00    0.52 
+  MUL_MAT_NX:node_15 x z                       1    0.00   0.44   0.00   0.44     1.00   0.00   0.00   0.00    0.44 
+  MUL_MAT_NX:node_3267 x z                     1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:node_3444 x z                     1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:node_3546 x z                     1    0.00   0.42   0.00   0.42     1.00   0.00   0.00   0.00    0.42 
+  MUL_MAT_NX:node_3648 x z                     1    0.00   0.42   0.00   0.42     1.00   0.00   0.00   0.00    0.42 
+  MUL_MAT:node                                30    0.00   0.42   0.00   0.42     1.00   0.00   0.00   0.00    0.42 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof-moe/profile/bench_Qwen3.5-35B-A3B-UD-Q4_K_M_3c_row_ab-_ub1024_d0-tg.log.gz: 3 session(s), 33 decode tokens
+  per token (median of 31): DSP 38.35 ms  period 38.26 ms  gap -0.10 ms  batches 1  ops 1506  -> 26.1 t/s (profiled)
+  note: 1c graph has 1505 ops, 3c has 1506; matching by class
+graph: 3c, 1506 ops, FA n_kv 1280;  1c 57.9 ms  3c 36.6 ms  speedup 1.58x
+  3c time split: exec 36.6 ms (100%)  flush 0.0 ms (0%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 1.24 ms
+  ideal (1c/3) 19.3 ms; lost 17.3 ms
+  class                                        n   1c ms 3c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  SSM_CONV:conv_output_raw                    30    0.34   1.18   0.29   1.18     1.37   0.00   0.00   0.00    1.06 
+  CONT:gate_reshaped                          10    0.08   0.83   0.09   0.83     1.45   0.00   0.00   0.00    0.80 
+  MUL_MAT_ID:ffn_moe_down                     40    4.54   2.29   1.98   2.29     1.02   0.00   0.00   0.00    0.78 
+  MUL_MAT+ADD:attn_residual                   39    5.68   2.62   2.17   2.62     1.03   0.00   0.00   0.00    0.72 
+  RMS_NORM+MUL:attn_norm                      40    0.27   0.68   0.40   0.68     2.29   0.00   0.00   0.00    0.59 1
+  SWIGLU:ffn_moe_swiglu                       40    0.31   0.64   0.48   0.64     1.59   0.00   0.00   0.00    0.54 
+  MUL_MAT:ffn_moe_logits                      40    1.09   0.86   1.27   0.86     1.08   0.00   0.00   0.00    0.50 
+  GET_ROWS:ffn_moe_weights                    40    0.24   0.53   0.45   0.53     1.23   0.00   0.00   0.00    0.45 
+  SOFTPLUS:a_softplus                         30    0.24   0.49   0.49   0.49     1.22   0.00   0.00   0.00    0.41 
+  SIGMOID:beta_sigmoid                        30    0.25   0.48   0.51   0.48     1.19   0.00   0.00   0.00    0.40 
+  MUL_MAT:ffn_shexp                           40    0.98   0.70   1.40   0.70     1.07   0.00   0.00   0.00    0.37 
+  GET_ROWS:node                               62    1.63   0.91   1.80   0.91     1.98   0.00   0.00   0.00    0.36 
+  CONCAT:conv_input                           30    0.31   0.40   0.77   0.40     1.20   0.00   0.00   0.00    0.30 
+  MUL:ffn_moe_weighted                        40    0.33   0.40   0.83   0.40     1.16   0.00   0.00   0.00    0.29 
+  MUL:ffn_shexp_gated                         40    0.28   0.37   0.75   0.37     1.08   0.00   0.00   0.00    0.28 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof-moe/profile/bench_Qwen3.5-35B-A3B-UD-Q4_K_M_4c_row_ab-_ub1024_d0-tg.log.gz: 4 session(s), 33 decode tokens
+  per token (median of 31): DSP 38.13 ms  period 36.40 ms  gap -1.73 ms  batches 1  ops 1506  -> 27.5 t/s (profiled)
+  note: 1c graph has 1505 ops, 4c has 1506; matching by class
+graph: 4c, 1506 ops, FA n_kv 1280;  1c 57.9 ms  4c 35.0 ms  speedup 1.65x
+  4c time split: exec 35.0 ms (100%)  flush 0.0 ms (0%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 2.99 ms
+  ideal (1c/4) 14.5 ms; lost 20.5 ms
+  class                                        n   1c ms 4c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  SSM_CONV:conv_output_raw                    30    0.34   1.43   0.24   1.43     1.27   0.00   0.00   0.00    1.35 
+  RMS_NORM+MUL:attn_norm                      40    0.27   1.05   0.26   1.05     3.18   0.00   0.00   0.00    0.98 1
+  MUL_MAT+ADD:attn_residual                   39    5.68   2.38   2.38   2.38     1.02   0.00   0.00   0.00    0.96 
+  MUL_MAT_ID:ffn_moe_down                     40    4.54   1.98   2.29   1.98     1.02   0.00   0.00   0.00    0.84 
+  MUL_MAT:result_output                        1    6.58   2.28   2.88   2.28     1.01   0.00   0.00   0.00    0.64 
+  MUL_MAT:ffn_moe_logits                      40    1.09   0.86   1.27   0.86     1.06   0.00   0.00   0.00    0.59 
+  GET_ROWS:ffn_moe_weights                    40    0.24   0.58   0.41   0.58     1.17   0.00   0.00   0.00    0.52 
+  SOFTPLUS:a_softplus                         30    0.24   0.52   0.46   0.52     1.16   0.00   0.00   0.00    0.46 
+  GET_ROWS:node                               62    1.63   0.86   1.89   0.86     2.31   0.00   0.00   0.00    0.46 
+  SIGMOID:beta_sigmoid                        30    0.25   0.51   0.49   0.51     1.14   0.00   0.00   0.00    0.44 
+  MUL_MAT:ffn_shexp                           40    0.98   0.68   1.43   0.68     1.07   0.00   0.00   0.00    0.44 
+  CONT:gate_reshaped                          10    0.08   0.40   0.19   0.40     1.78   0.00   0.00   0.00    0.38 
+  SWIGLU:ffn_moe_swiglu                       40    0.31   0.45   0.68   0.45     1.17   0.00   0.00   0.00    0.38 
+  MUL:ffn_shexp_gated                         40    0.28   0.38   0.73   0.38     1.09   0.00   0.00   0.00    0.31 
+  ADD_NX:ffn_moe_out                          40    0.34   0.38   0.88   0.38     1.05   0.00   0.00   0.00    0.30 
+
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof-moe/profile/bench_Qwen3.5-35B-A3B-UD-Q4_K_M_1c_single_ab-_ub1024_d15360-tg.log.gz: 1 session(s), 33 decode tokens
+  per token (median of 31): DSP 68.42 ms  period 69.03 ms  gap 0.60 ms  batches 1  ops 1505  -> 14.5 t/s (profiled)
+graph: 1c, 1505 ops, FA n_kv 16640;  1c 67.51 ms (no 1c reference)
+  1c time split: exec 67.5 ms (100%)  flush 0.0 ms (0%)  barrier 0.0 ms (0%)  imbalance 0.0 ms (0%)  [per-op barrier 0.0 us]  solo-op wall 0.00 ms
+  class                                        n   1c ms 1c ms      x   exec max/mean  flush   barr    imb loss ms solo
+  FLASH_ATTN_EXT:node                         10    0.00   9.06   0.00   9.06     1.00   0.00   0.00   0.00    9.06 
+  MUL_MAT:result_output                        1    0.00   6.57   0.00   6.57     1.00   0.00   0.00   0.00    6.57 
+  MUL_MAT+ADD:attn_residual                   39    0.00   5.80   0.00   5.80     1.00   0.00   0.00   0.00    5.80 
+  MUL_MAT_ID:ffn_moe_down                     40    0.00   4.61   0.00   4.61     1.00   0.00   0.00   0.00    4.61 
+  GET_ROWS:node                               62    0.00   1.61   0.00   1.61     1.00   0.00   0.00   0.00    1.61 
+  MUL_MAT:ffn_moe_logits                      40    0.00   1.09   0.00   1.09     1.00   0.00   0.00   0.00    1.09 
+  MUL_MAT:ffn_shexp                           40    0.00   0.96   0.00   0.96     1.00   0.00   0.00   0.00    0.96 
+  ARGSORT:ffn_moe_argsort                     40    0.00   0.65   0.00   0.65     1.00   0.00   0.00   0.00    0.65 
+  MUL_MAT+ADD:node                            30    0.00   0.52   0.00   0.52     1.00   0.00   0.00   0.00    0.52 
+  MUL_MAT_NX:node_15 x z                       1    0.00   0.44   0.00   0.44     1.00   0.00   0.00   0.00    0.44 
+  MUL_MAT_NX:node_3648 x z                     1    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT:node                                30    0.00   0.43   0.00   0.43     1.00   0.00   0.00   0.00    0.43 
+  MUL_MAT_NX:node_219 x z                      1    0.00   0.42   0.00   0.42     1.00   0.00   0.00   0.00    0.42 
+  MUL:ffn_moe_weighted                        40    0.00   0.42   0.00   0.42     1.00   0.00   0.00   0.00    0.42 
+  MUL_MAT_NX:node_117 x z                      1    0.00   0.42   0.00   0.42     1.00   0.00   0.00   0.00    0.42 
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof-moe/profile/bench_Qwen3.5-35B-A3B-UD-Q4_K_M_3c_row_ab-_ub1024_d15360-tg.log.gz: 3 session(s), 2 decode tokens
+  too few decode tokens
+== /local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/prof-moe/profile/bench_Qwen3.5-35B-A3B-UD-Q4_K_M_4c_row_ab-_ub1024_d15360-tg.log.gz: 4 session(s), 1 decode tokens
+  too few decode tokens
+

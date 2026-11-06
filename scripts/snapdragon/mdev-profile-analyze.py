@@ -198,9 +198,10 @@ def report(g1, gn, top):
 def is_prefill(b):
     for o in b['ops']:
         if o['op'].startswith('MUL_MAT') and '_ID' not in o['op']:
-            d = o['dims'].split(' -> ')[-1].split(':')
-            if len(d) > 1 and int(d[1]) > 1:
-                return True
+            for t in o['dims'].split(' -> ')[-1].split(' x '):
+                d = t.split(':')
+                if len(d) > 1 and int(d[1]) > 1:
+                    return True
     return False
 
 def decode_tokens(sess):

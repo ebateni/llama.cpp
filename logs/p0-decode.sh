@@ -42,9 +42,7 @@ analyze() {
   : > "$out"
   for d in "$ROOT/prof" "$ROOT/prof-moe"; do
     [ -d "$d/profile" ] || continue
-    for f in "$d"/profile/bench_*_1c_*-tg.log.gz*; do
-      [ -e "$f" ] || continue
-      f=${f%.part*}
+    for f in $(ls "$d"/profile/bench_*_1c_*-tg.log.gz* 2>/dev/null | sed 's/\.part[0-9]*$//' | sort -u); do
       g=("$f")
       for c in 3 4; do
         for x in ${f/_1c_single_/_${c}c_row_}*; do [ -e "$x" ] && g+=("${x%.part*}"); break; done

@@ -442,15 +442,79 @@ ADB_SERIAL=<serial> CORES=1,4 UBATCH=8,16,32,64 PP_TOKENS=256 DEPTHS=0,4096 REPS
 
 ## 5. Results
 
-_None yet. D0 will fill in the decode baseline profile:_
+### P0 (2026-11-05, `logs/p0-20261105-181603`, binaries `5a9b83120`, device 1b531bdd, row split, ub 1024, TG at depth 1k / 16k)
 
-| model | depth | 1c ms/token | 4c ms/token | x | DSP graph ms (4c) | host ms (4c) | ops / batches | sync % | SOLO % | imbalance % |
-|---|---|---|---|---|---|---|---|---|---|---|
-| llama-3.2-3b | 2k / 18k | | | | | | | | | |
-| Qwen3.5-4B | 2k / 18k | | | | | | | | | |
-| Gemma-4-E4B | 2k / 18k | | | | | | | | | |
-| Gemma-4-E2B | 2k | | | | | | | | | |
-| Qwen3.5-35B-A3B | 2k / 18k | | | | | | | | | |
+The decode profile is from `GGML_HEXAGON_PROFILE` on the TG bench (`--hex-profile-tg`). ms is the median DSP graph time per token across 31 tokens. Profiling inflates absolute times, so read the ratios. Analysis is in `decode-analysis.txt`.
+
+| model | TG depth | 1c ms | 3c ms (x) | 4c ms (x) | FA ms 1c / 3c / 4c | FA max/mean 3c / 4c | 4c barrier % | 4c imbalance % | host gap ms 1c / 4c |
+|---|---|---|---|---|---|---|---|---|---|
+| llama-3.2-3b | 1k | 40.6 | 23.3 (1.74x) | 21.8 (1.86x) | 5.0 / 3.8 / 3.4 | 1.04 / 1.03 | 3 | 6 | 2.9 / 2.2 |
+| llama-3.2-3b | 16k | 89.8 | 55.6 (1.62x) | 49.4 (1.82x) | 54.1 / 37.4 / 29.8 | 1.07 / 1.03 | 1 | 6 | 13.2 / 20.4 |
+| Qwen3-4B | 1k | 57.1 | 34.9 (1.64x) | 28.5 (2.00x) | 12.2 / 11.5 / 5.7 | 2.80 / 1.03 | 3 | 8 | 3.5 / 2.7 |
+| Qwen3-4B | 16k | 126.8 | 120.6 (1.05x) | 69.5 (1.82x) | 83.4 / 97.1 / 44.9 | 2.98 / 1.01 | 1 | 4 | 3.1 / 1.0 |
+| Phi-3.5-mini | 1k | 67.4 | 49.3 (1.37x) | 36.4 (1.85x) | 29.0 / 28.9 / 16.0 | 2.93 / 1.02 | 2 | 6 | 4.8 / 4.5 |
+| Phi-3.5-mini | 16k | 261.4 | 384.7 (0.68x) | 428.7 (0.61x) | 221.3 / 361.3 / 404.8 | 2.99 / 1.02 | 0 | 2 | 2.2 / 1.1 |
+| Qwen3.5-4B | 1k | 52.9 | 29.8 (1.78x) | 27.7 (1.91x) | 2.1 / 2.3 / 1.1 | 2.76 / 1.02 | 4 | 8 | 3.3 / 3.0 |
+| Qwen3.5-4B | 16k | 61.5 | 38.7 (1.59x) | 30.7 (2.00x) | 12.2 / 12.2 / 3.9 | 2.96 / 1.03 | 4 | 8 | 3.3 / 2.1 |
+| Gemma-4-E2B | 1k | 29.4 | 18.6 (1.58x) | 18.7 (1.57x) | 1.9 / 1.9 / 2.0 | 2.60 / 3.23 | 6 | 18 | 2.9 / 2.1 |
+| Gemma-4-E2B | 16k | 35.6 | 23.1 (1.54x) | 23.6 (1.51x) | 7.2 / 7.0 / 7.0 | 2.87 / 3.75 | 5 | 30 | 2.9 / 1.7 |
+| Gemma-4-E4B | 1k | 56.6 | 30.8 (1.84x) | 30.9 (1.83x) | 4.1 / 4.1 / 2.5 | 2.72 / 1.87 | 5 | 12 | 3.7 / 1.7 |
+| Gemma-4-E4B | 16k | 66.3 | 40.3 (1.64x) | 33.0 (2.01x) | 13.7 / 13.0 / 7.0 | 2.91 / 1.98 | 5 | 17 | 4.9 / 3.3 |
+| Gemma-4-26B | 1k | 58.0 | 46.4 (1.25x) | 39.5 (1.47x) | 6.2 / 14.0 / 7.2 | 2.85 / 1.07 | 5 | 10 | 5.4 / 2.8 |
+| Gemma-4-26B | 16k | 66.3 | 55.6 (1.19x) | 43.0 (1.54x) | 13.4 / 20.2 / 11.1 | 2.90 / 1.30 | 5 | 14 | 4.5 / 4.2 |
+| Qwen3.5-35B-A3B | 1k | 58.8 | 38.4 (1.53x) | 38.1 (1.54x) | 1.3 / – / – | – / – | 0 | 0 | 0.6 / -1.7 |
+| Qwen3.5-35B-A3B | 16k | 68.4 | NA (OOM) | NA (OOM) | 9.1 / – / – | – / – | – | – | 0.6 / – |
+
+- Qwen3.5-35B 3c/4c at 16k: kernel OOM under profiling (`prof-moe/reboots.log`).
+- Qwen3.5-35B has no FENCE/L2FLUSH events in its traces, so its sync split is n/a.
+
+**Findings**
+
+- **N1 confirmed; it is the largest fixable loss.**
+  - At 3c, FA is SOLO (max/mean ≈ 3) on every HMX-path model; llama (HVX q-row split) is the exception.
+  - At 4c, FA is SOLO on Gemma-E2B (1 KV head) and runs on 2 of 4 NSPs on Gemma-E4B.
+  - Cost in FA imbalance per token:
+
+    | Model, config | ms lost | share of token |
+    |---|---|---|
+    | Phi 3c 1k | 18.8 | 38% |
+    | Qwen3-4B 3c 16k | 64 | 53% |
+    | Qwen3-4B 3c 1k | 7.1 | – |
+    | Gemma-26B 3c | 9–13 | – |
+    | Gemma-E4B 3c | 2.4–8.4 | – |
+    | Gemma-E2B 3c/4c | 1.1–5 | – |
+
+  - The FA_SELECT=1 A/B (HVX FA at decode) agrees: Qwen3-4B 3c 16k 14.0 vs 8.3 t/s; Phi 3c 1k 40.1 vs 21.0. It also costs PP 6–40x, and Gemma 4c 16k loses TG (E2B 34.9 vs 45.2).
+- **N2 not supported.**
+  - L2FLUSH is 0.1–0.5 ms per token (≤ 1%) on every model. Depth makes no difference, and neither does 1c vs Nc.
+  - The whole-KV dirty mark does not trigger costly full flushes in this build.
+- **Barrier cost is 1.0–1.6 µs per op**: 0.5–1.9 ms per token, or 1–6% of the 4c token. This is the P3 budget.
+- **GEMV is balanced but DDR-bound.**
+  - max/mean is 1.01–1.03, yet MUL_MAT scales only 2.3–2.6x at 4c. Example: Phi ffn_up 13.9 → 5.3 ms.
+  - Gemma-26B MUL_MAT_ID also balances (1.02–1.03) and scales 2.25–2.4x, the same as dense GEMV. The MoE partition (P4) would gain nothing on 26B.
+- **Phi 16k is a separate failure.**
+  - At 4c, FA is balanced (1.02), yet each NSP takes 405 ms for a quarter of the heads, against 221 ms for all heads at 1c.
+  - At 3c, the SOLO NSP takes 361 ms for all heads, also above 1c.
+  - The graph needs 3 batches per token (1 elsewhere). The KV is ~6.5 GB.
+  - Unprofiled TG for the same config flips between processes: 4c 16k 2.2 vs 11.0 t/s; 1c 2.5 vs 3.8.
+  - Qwen3-4B 4c 16k flips as well (9.6–21.7 t/s).
+  - The cause sits in the memory system (buffer mapping/TLB, placement). Fix this before trusting single-shot A/Bs on these models.
+- **Host gap is 1–5 ms per token in general, except llama 16k (13–20 ms).** Profiling inflates the gap, so D1 is decided from unprofiled runs.
+- **SSM ops get slower at Nc** (Qwen3.5-35B 4c: SSM_CONV 0.34 → 1.43 ms, attn RMS_NORM 0.27 → 1.05 ms). This is small, but an outlier to check.
+- **Other knobs:**
+  - OPPOLL: neutral beyond the noise.
+  - FA_SPLIT=0: costs PP (llama 4c 5475 → 3728). TG is neutral apart from E4B 4c 16k (26.3 vs 31.5).
+  - Tensor split beats row at 3c (Phi 32.2 vs 18.9, Qwen3-4B 16k 17.6 vs 9.4), which matches N1. At 4c, row ≥ tensor.
+
+**Re-ranked phases (by measured ms)**
+
+1. **P2 split-KV FA (N1).** Largest loss at 3c on every non-llama model, and at 4c on Gemma-E2B/E4B.
+2. **P0b: Phi/Qwen3-4B depth slow mode + cross-process bimodality.** Blocks reliable A/Bs on those models. Run repeated processes, compare batches/buffer mapping and MBUF, and check whether FA per-NSP throughput drops with session count.
+3. **P3 barrier elision + REPL.** 1–6% of the 4c token.
+4. **P1 dirty tracking (N2).** Moved down: flush is ≤ 1%.
+5. **P5 small-M axis.** Unchanged; not covered by P0.
+6. **P4 MoE decode partition.** Moved down: 26B MMID is balanced and DDR-bound. 35B needs traces with sync events first.
+7. **P6 / D1.** Only if unprofiled host time is > 5% (llama 16k is a candidate).
 
 ---
 
