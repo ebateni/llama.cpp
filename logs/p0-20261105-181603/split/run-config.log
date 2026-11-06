@@ -1,0 +1,81 @@
+===== RUN IDENTITY =====
+timestamp=2026-11-06T07:10:08,155907856-05:00
+host=ebateni-linux
+user=ebateni
+working_directory=/local/mnt2/workspace2/llama.cpp.ebateni/decode-split
+
+===== EXACT SCRIPT INVOCATION =====
+command=./logs/llama.cpp-build-and-test.sh --no-build --only-perf --push-results --split row\,tensor 
+
+===== GIT =====
+branch=ebateni/decode-split
+commit=5b52d14e9ff106fb963cd4cfc59a766062814da7
+commit_short=5b52d14e9
+describe=v0.7.0-396-g5b52d14e9
+
+===== RESOLVED MATRIX CONFIGURATION =====
+ADB_SERIAL=1b531bdd
+ADB_SERVER_SOCKET=''
+PLATFORM=linux
+PDU_OFFLINE_WAIT=240
+CORES=1\,3\,4
+SPLITS=row\,tensor
+UBATCH=1024
+BATCH=''
+MODELS=Phi-3.5-mini-instruct-Q4_0\ Qwen3-4B-Instruct_Q4
+REPS=5
+HEX_PROFILE=0
+HEX_PROFILE_TG=0
+PP_DEPTH=0
+TG_DEPTH=1024
+PP_TOKENS=1024
+CTX=4096
+AB_VAR=''
+AB=0\,1
+DO_BUILD=0
+DO_DEPLOY=1
+REBOOT_BEFORE_TEST=0
+DO_CLEAN=0
+DO_BENCH=1
+DO_IQ=0
+DO_COOKIE=0
+DO_NEEDLE=0
+DO_PPL=0
+DO_PP=1
+DO_TG=1
+COLLECT_MEMORY=0
+MEMORY_INTERVAL=1
+MEMORY_PROCESS_MAP=1
+PKG_HOST=/local/mnt2/workspace2/llama.cpp.ebateni/decode-split/pkg-snapdragon
+PKG_DEV=/data/local/tmp/pkg-bat
+MODELS_DEV=/data/local/tmp/models
+PROMPT_DEV=/data/local/tmp/prompt_1k.txt
+OUTDIR=/local/mnt2/workspace2/llama.cpp.ebateni/decode-split/logs/p0-20261105-181603/split
+
+===== EFFECTIVE TEST ENVIRONMENT =====
+ADB_SERIAL=1b531bdd
+CORES=1,3,4
+MODELS=Phi-3.5-mini-instruct-Q4_0 Qwen3-4B-Instruct_Q4
+REPS=5
+UBATCH=1024
+
+===== ADB COMMAND =====
+ADB=adb\ -s\ 1b531bdd 
+
+===== DEVICE IDENTITY =====
+hostname=gen5
+serial=
+kernel=Linux gen5 6.6.136-rt74-debug #1 SMP PREEMPT_RT Thu Aug 13 10:34:39 UTC 2026 aarch64 GNU/Linux
+uptime=37128.10 621465.50
+
+===== INSTALLED DEVICE DRIVER ENVIRONMENT =====
+56:LD_LIBRARY_PATH=$LIB
+63:GGML_HEXAGON_ARCH=81
+64:GGML_HEXAGON_VERBOSE=0
+65:GGML_HEXAGON_NHVX=
+66:GGML_HEXAGON_VTCM_SIZE=
+67:GGML_META_COMM_ISOLATION=1
+68:CDSP_LIBRARY_PATH="$LIB${CDSP_PATH_SEP}/vendor/dsp/cdsp0"
+69:CDSP1_LIBRARY_PATH="$LIB${CDSP_PATH_SEP}/vendor/dsp/cdsp1"
+70:CDSP2_LIBRARY_PATH="$LIB${CDSP_PATH_SEP}/vendor/dsp/cdsp2"
+71:CDSP3_LIBRARY_PATH="$LIB${CDSP_PATH_SEP}/vendor/dsp/cdsp3"

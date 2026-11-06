@@ -1,0 +1,100 @@
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:10:09,540710953-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Phi-3.5-mini-instruct-Q4_0\ 1\ tensor\ -\ 1024\ 0\ 1024\ 1024 
+device_args=bench Phi-3.5-mini-instruct-Q4_0 1 tensor - 1024 0 1024 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:11:51,361824009-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Phi-3.5-mini-instruct-Q4_0\ 1\ tensor\ -\ 1024\ 15360\ 16384\ 1024 
+device_args=bench Phi-3.5-mini-instruct-Q4_0 1 tensor - 1024 15360 16384 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:21:52,608595264-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Phi-3.5-mini-instruct-Q4_0\ 3\ row\ -\ 1024\ 0\ 1024\ 1024 
+device_args=bench Phi-3.5-mini-instruct-Q4_0 3 row - 1024 0 1024 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:23:09,309885783-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Phi-3.5-mini-instruct-Q4_0\ 3\ row\ -\ 1024\ 15360\ 16384\ 1024 
+device_args=bench Phi-3.5-mini-instruct-Q4_0 3 row - 1024 15360 16384 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:29:13,928544312-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Phi-3.5-mini-instruct-Q4_0\ 3\ tensor\ -\ 1024\ 0\ 1024\ 1024 
+device_args=bench Phi-3.5-mini-instruct-Q4_0 3 tensor - 1024 0 1024 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:30:05,130329758-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Phi-3.5-mini-instruct-Q4_0\ 3\ tensor\ -\ 1024\ 15360\ 16384\ 1024 
+device_args=bench Phi-3.5-mini-instruct-Q4_0 3 tensor - 1024 15360 16384 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:34:11,149994763-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Phi-3.5-mini-instruct-Q4_0\ 4\ row\ -\ 1024\ 0\ 1024\ 1024 
+device_args=bench Phi-3.5-mini-instruct-Q4_0 4 row - 1024 0 1024 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:34:55,120869847-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Phi-3.5-mini-instruct-Q4_0\ 4\ row\ -\ 1024\ 15360\ 16384\ 1024 
+device_args=bench Phi-3.5-mini-instruct-Q4_0 4 row - 1024 15360 16384 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:37:34,263914626-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Phi-3.5-mini-instruct-Q4_0\ 4\ tensor\ -\ 1024\ 0\ 1024\ 1024 
+device_args=bench Phi-3.5-mini-instruct-Q4_0 4 tensor - 1024 0 1024 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:38:21,710713935-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Phi-3.5-mini-instruct-Q4_0\ 4\ tensor\ -\ 1024\ 15360\ 16384\ 1024 
+device_args=bench Phi-3.5-mini-instruct-Q4_0 4 tensor - 1024 15360 16384 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:41:42,773946298-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Qwen3-4B-Instruct_Q4\ 1\ tensor\ -\ 1024\ 0\ 1024\ 1024 
+device_args=bench Qwen3-4B-Instruct_Q4 1 tensor - 1024 0 1024 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:43:04,041127536-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Qwen3-4B-Instruct_Q4\ 1\ tensor\ -\ 1024\ 15360\ 16384\ 1024 
+device_args=bench Qwen3-4B-Instruct_Q4 1 tensor - 1024 15360 16384 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:47:07,069628990-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Qwen3-4B-Instruct_Q4\ 3\ row\ -\ 1024\ 0\ 1024\ 1024 
+device_args=bench Qwen3-4B-Instruct_Q4 3 row - 1024 0 1024 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:48:01,772323669-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Qwen3-4B-Instruct_Q4\ 3\ row\ -\ 1024\ 15360\ 16384\ 1024 
+device_args=bench Qwen3-4B-Instruct_Q4 3 row - 1024 15360 16384 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:51:00,149178617-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Qwen3-4B-Instruct_Q4\ 3\ tensor\ -\ 1024\ 0\ 1024\ 1024 
+device_args=bench Qwen3-4B-Instruct_Q4 3 tensor - 1024 0 1024 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:51:50,973084336-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Qwen3-4B-Instruct_Q4\ 3\ tensor\ -\ 1024\ 15360\ 16384\ 1024 
+device_args=bench Qwen3-4B-Instruct_Q4 3 tensor - 1024 15360 16384 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:53:54,307644286-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Qwen3-4B-Instruct_Q4\ 4\ row\ -\ 1024\ 0\ 1024\ 1024 
+device_args=bench Qwen3-4B-Instruct_Q4 4 row - 1024 0 1024 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:54:40,025799749-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Qwen3-4B-Instruct_Q4\ 4\ row\ -\ 1024\ 15360\ 16384\ 1024 
+device_args=bench Qwen3-4B-Instruct_Q4 4 row - 1024 15360 16384 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:56:17,296875422-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Qwen3-4B-Instruct_Q4\ 4\ tensor\ -\ 1024\ 0\ 1024\ 1024 
+device_args=bench Qwen3-4B-Instruct_Q4 4 tensor - 1024 0 1024 1024 
+
+===== DEVICE INVOCATION =====
+timestamp=2026-11-06T07:57:11,954603388-05:00
+host_command=adb\ -s\ 1b531bdd shell sh\ /data/local/tmp/llama.cpp-build-and-test-dev.sh\ bench\ Qwen3-4B-Instruct_Q4\ 4\ tensor\ -\ 1024\ 15360\ 16384\ 1024 
+device_args=bench Qwen3-4B-Instruct_Q4 4 tensor - 1024 15360 16384 1024 
+
