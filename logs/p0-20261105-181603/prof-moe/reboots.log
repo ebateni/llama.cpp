@@ -1,0 +1,6 @@
+2026-11-05T20:47:13,196096894-05:00	DEFERRED	case=bench_Qwen3.5-35B-A3B-UD-Q4_K_M_3c_row_ab-_ub1024_d15360; confirmed kernel OOM requires a clean memory state; recovery deferred until this row finishes
+2026-11-05T20:47:13,209508007-05:00	REQUESTED	case=bench_Qwen3.5-35B-A3B-UD-Q4_K_M_3c_row_ab-_ub1024_d15360; confirmed kernel OOM requires a clean memory state; row complete; PDU=10.238.2.94 outlet=2
+2026-11-05T20:47:52,384666158-05:00	RECOVERED	case=bench_Qwen3.5-35B-A3B-UD-Q4_K_M_3c_row_ab-_ub1024_d15360; confirmed kernel OOM requires a clean memory state; row complete; device online and driver reinstalled
+2026-11-05T20:51:15,383592596-05:00	DEFERRED	case=bench_Qwen3.5-35B-A3B-UD-Q4_K_M_4c_row_ab-_ub1024_d15360; confirmed kernel OOM requires a clean memory state; recovery deferred until this row finishes
+2026-11-05T20:51:15,392964994-05:00	REQUESTED	case=bench_Qwen3.5-35B-A3B-UD-Q4_K_M_4c_row_ab-_ub1024_d15360; confirmed kernel OOM requires a clean memory state; row complete; PDU=10.238.2.94 outlet=2
+2026-11-05T20:51:54,524350245-05:00	RECOVERED	case=bench_Qwen3.5-35B-A3B-UD-Q4_K_M_4c_row_ab-_ub1024_d15360; confirmed kernel OOM requires a clean memory state; row complete; device online and driver reinstalled

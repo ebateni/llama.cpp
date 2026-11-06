@@ -1,0 +1,7 @@
+model	cores	split	ab	ubatch	pp_tokens	pp_ts	tg_ts	iq	needle	cookie_ok	depth	ppl
+Qwen3.5-35B-A3B-UD-Q4_K_M	1	single	-	1024	1024	466.88	15.15	-	-	-	0	-
+Qwen3.5-35B-A3B-UD-Q4_K_M	1	single	-	1024	1024	382.03	13.22	-	-	-	15360	-
+Qwen3.5-35B-A3B-UD-Q4_K_M	3	row	-	1024	1024	1013.68	16.96	-	-	-	0	-
+Qwen3.5-35B-A3B-UD-Q4_K_M	3	row	-	1024	1024	NA	NA	-	-	-	15360	-
+Qwen3.5-35B-A3B-UD-Q4_K_M	4	row	-	1024	1024	1138.73	15.44	-	-	-	0	-
+Qwen3.5-35B-A3B-UD-Q4_K_M	4	row	-	1024	1024	NA	NA	-	-	-	15360	-
