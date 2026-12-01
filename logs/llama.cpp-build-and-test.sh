@@ -168,6 +168,8 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
                                         # size. Default: single value, no sweep.
 : "${BATCH:=}"                          # llama-bench -b (batch size); empty = llama-bench default
 : "${REPS:=5}"                 # llama-bench -r (matches llama-bench's native default)
+: "${DEV_SETTLE:=5}"           # seconds to wait before each device run, after no llama- process is left
+: "${DEV_IDLE_TIMEOUT:=60}"     # max seconds to wait for the previous llama- process to exit (never killed)
 : "${PPL_FILE:=}"              # host text pushed to $PPL_DEV when absent (e.g. wiki.test.raw)
 : "${PPL_DEV:=/data/local/tmp/wiki.test.raw}"
 : "${PPL_CHUNKS:=100}"         # llama-perplexity --chunks (-1 = whole file)
@@ -1627,7 +1629,20 @@ log_device_invocation() {
   } >> "$DEVICE_INVOCATIONS_LOG"
 }
 
+# wait_dev_idle — wait until the previous run's llama- process is gone, then
+# DEV_SETTLE more seconds. Never kills: killing a DSP-hung process wedges fastrpc.
+wait_dev_idle() {
+  local waited
+  waited=$($ADB shell "n=0; while ps -A -o ARGS 2>/dev/null | grep -v grep | grep -q llama-; do [ \$n -ge $DEV_IDLE_TIMEOUT ] && break; sleep 1; n=\$((n+1)); done; echo \$n" 2>/dev/null | tr -d '\r')
+  if [ "${waited:-0}" -ge "$DEV_IDLE_TIMEOUT" ] 2>/dev/null; then
+    say "  ${Y}previous llama- process still alive after ${DEV_IDLE_TIMEOUT}s${N}" >&2
+  fi
+  echo "idle_wait_s=${waited:-?} settle_s=$DEV_SETTLE" >> "$DEVICE_INVOCATIONS_LOG"
+  sleep "$DEV_SETTLE"
+}
+
 dev() {
+  wait_dev_idle
   log_device_invocation "$@"
 
   $ADB shell "sh $DEV_DRIVER $*" |
