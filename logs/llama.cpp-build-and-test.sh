@@ -355,7 +355,7 @@ ROW_RECOVERY_DEFER=0
 ROW_RECOVERY_STATE="$OUTDIR/.row-recovery-reasons"
 if [ "$COLLECT_MEMORY" = 1 ]; then
   mkdir -p "$MEMORY_LOGS"
-  printf 'label\texit_code\tpeak_system_used_kB\tmin_available_kB\tmin_free_kB\tpeak_rss_kB\tpeak_anon_kB\tpeak_pagetables_kB\tpeak_dmabuf_bytes\tpeak_dmabuf_objects\tpeak_psi_full_avg10\toom_lines\toom_source\n' > "$MEMORY_TSV"
+  printf 'label\texit_code\tpeak_system_used_kB\tmin_available_kB\tmin_free_kB\tpeak_rss_kB\tpeak_anon_kB\tpeak_pagetables_kB\tpeak_dmabuf_bytes\tpeak_dmabuf_objects\tpeak_psi_full_avg10\toom_lines\toom_source\tfootprint_kB\tfootprint_htp_dmabuf_kB\tfootprint_cpu_rss_kB\tsystem_used_delta_kB\n' > "$MEMORY_TSV"
 fi
 
 # ANSI helpers (disabled when not a tty).
@@ -432,6 +432,10 @@ device_build_info() {
 #   model and the prompt file actually exist. Failing here is far cheaper than
 #   discovering a missing model 40 minutes into the matrix.
 #------------------------------------------------------------------------------
+# dev_has_file <path> — adb shell does not return the remote exit status on
+# every device, so test via a printed marker instead of $?.
+dev_has_file() { [ "$($ADB shell "[ -f $1 ] && echo y" | tr -d '\r')" = y ]; }
+
 do_deploy() {
   head1 "DEPLOY -> $ADB_SERIAL:$PKG_DEV"
   $ADB get-state >/dev/null 2>&1 || die "device $ADB_SERIAL not available"
@@ -455,20 +459,20 @@ do_deploy() {
     || die "tar deploy failed"
 
   $ADB shell "chmod -R 755 $PKG_DEV/bin $PKG_DEV/lib"
-  $ADB shell "[ -f $PKG_DEV/bin/llama-bench ]" || die "deploy incomplete: llama-bench missing on device"
+  dev_has_file $PKG_DEV/bin/llama-bench || die "deploy incomplete: llama-bench missing on device"
 
   for spec in $MODELS; do
     local m=${spec%%:*}
-    $ADB shell "[ -f $MODELS_DEV/$m.gguf ]" \
+    dev_has_file $MODELS_DEV/$m.gguf \
       || die "missing model on device: $MODELS_DEV/$m.gguf"
   done
-  $ADB shell "[ -f $PROMPT_DEV ]" || die "missing prompt on device: $PROMPT_DEV"
+  dev_has_file $PROMPT_DEV || die "missing prompt on device: $PROMPT_DEV"
   if [ "$DO_PPL" = 1 ]; then
-    $ADB shell "[ -f $PKG_DEV/bin/llama-perplexity ]" || die "deploy incomplete: llama-perplexity missing on device"
+    dev_has_file $PKG_DEV/bin/llama-perplexity || die "deploy incomplete: llama-perplexity missing on device"
     if [ -n "$PPL_FILE" ]; then
-      $ADB shell "[ -f $PPL_DEV ]" || $ADB push "$PPL_FILE" "$PPL_DEV" >/dev/null || die "ppl text push failed"
+      dev_has_file $PPL_DEV || $ADB push "$PPL_FILE" "$PPL_DEV" >/dev/null || die "ppl text push failed"
     fi
-    $ADB shell "[ -f $PPL_DEV ]" || die "missing ppl text on device: $PPL_DEV (use --ppl-file <wiki.test.raw>)"
+    dev_has_file $PPL_DEV || die "missing ppl text on device: $PPL_DEV (use --ppl-file <wiki.test.raw>)"
   fi
 
   say "${G}deploy ok${N}"
@@ -562,6 +566,9 @@ GGML_HEXAGON_ARCH=${HTP_ARCH#v}
 GGML_HEXAGON_VERBOSE=${HEXAGON_VERBOSE:-0}
 GGML_HEXAGON_NHVX=${GGML_HEXAGON_NHVX:-}
 GGML_HEXAGON_VTCM_SIZE=${GGML_HEXAGON_VTCM_SIZE:-}
+GGML_HEXAGON_FA_SELECT=${GGML_HEXAGON_FA_SELECT:-}
+GGML_HEXAGON_MM_SELECT=${GGML_HEXAGON_MM_SELECT:-}
+GGML_HEXAGON_OPLOWER=${GGML_HEXAGON_OPLOWER:-}
 GGML_META_COMM_ISOLATION=$COMM_ISOLATION
 CDSP_LIBRARY_PATH="\$LIB\${CDSP_PATH_SEP}/vendor/dsp/cdsp0"
 CDSP1_LIBRARY_PATH="\$LIB\${CDSP_PATH_SEP}/vendor/dsp/cdsp1"
@@ -634,6 +641,9 @@ hexenv() {
   [ -n "\${GGML_HEXAGON_AR_SCATTER:-}" ] && printf '%s=%s ' GGML_HEXAGON_AR_SCATTER "\$GGML_HEXAGON_AR_SCATTER"
   [ -n "\${GGML_HEXAGON_NHVX:-}" ] && printf '%s=%s ' GGML_HEXAGON_NHVX "\$GGML_HEXAGON_NHVX"
   [ -n "\${GGML_HEXAGON_VTCM_SIZE:-}" ] && printf '%s=%s ' GGML_HEXAGON_VTCM_SIZE "\$GGML_HEXAGON_VTCM_SIZE"
+  [ -n "\${GGML_HEXAGON_FA_SELECT:-}" ] && printf '%s=%s ' GGML_HEXAGON_FA_SELECT "\$GGML_HEXAGON_FA_SELECT"
+  [ -n "\${GGML_HEXAGON_MM_SELECT:-}" ] && printf '%s=%s ' GGML_HEXAGON_MM_SELECT "\$GGML_HEXAGON_MM_SELECT"
+  [ -n "\${GGML_HEXAGON_OPLOWER:-}" ] && printf '%s=%s ' GGML_HEXAGON_OPLOWER "\$GGML_HEXAGON_OPLOWER"
   [ "$PLATFORM" = "android" ] && printf '%s=%s ' ADSP_LIBRARY_PATH "\$LIB"
   [ -n "\$AB_VAR" ] && printf '%s=%s ' "\$AB_VAR" "\$AB_VAL"
 }
@@ -1309,10 +1319,34 @@ mem_monitor_analyze() {
   dmab=$(sed -n 's/^peak_Dmabuf_bytes=//p' "$summary")
   dmao=$(sed -n 's/^peak_Dmabuf_objects=//p' "$summary")
   psi=$(sed -n 's/^peak_PSI_full_avg10=//p' "$summary")
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-    "$label" "$rc" "$peak" "$avail" "$freev" "$rss" "$anon" "$pte" "$dmab" "$dmao" "$psi" "${oom:-0}" "$oom_source" >> "$MEMORY_TSV"
 
-  say "    ${C}memory[$label]: peak-used=${peak}kB min-avail=${avail}kB rss-peak=${rss}kB dma-peak=${dmab}B oom-lines=${oom:-0}${N}" >&2
+  # Memory footprint of the run in two parts, relative to before.txt (taken just before launch):
+  #   HTP = dma-buf growth (rpcmem: weights, KV, compute buffers; not in RSS; bufinfo is system-wide)
+  #   CPU = peak process RSS (host heap, CPU-side buffers, mapped model pages)
+  # footprint = HTP + CPU. system_used_delta (peak MemTotal-MemAvailable minus its baseline) is a
+  # cross-check that also sees other processes; -1 = not measurable (no samples / no dma_buf debugfs).
+  local fp fp_htp fp_cpu sys_delta
+  read -r fp fp_htp fp_cpu sys_delta < <(awk -v peak="${peak:--1}" -v dmab="${dmab:-0}" -v rss="${rss:-0}" '
+      /^MemTotal:/     { tot=$2 }
+      /^MemAvailable:/ { av=$2 }
+      /^Total [0-9]+ objects, [0-9]+ bytes/ { bdmab=$4; have=1 }
+      END {
+        htp = (have && dmab > 0) ? int((dmab - bdmab) / 1024) : -1
+        if (have && dmab > 0 && htp < 0) htp = 0
+        cpu = (rss > 0) ? rss : -1
+        fp  = (htp >= 0 && cpu >= 0) ? htp + cpu : -1
+        sd  = (peak >= 0 && tot > 0 && av > 0) ? peak - (tot - av) : -1
+        print fp, htp, cpu, sd
+      }' "$dir/before.txt" 2>/dev/null)
+  : "${fp:=-1}" "${fp_htp:=-1}" "${fp_cpu:=-1}" "${sys_delta:=-1}"
+  printf 'footprint_kB=%s\nfootprint_htp_dmabuf_kB=%s\nfootprint_cpu_rss_kB=%s\nsystem_used_delta_kB=%s\n' \
+    "$fp" "$fp_htp" "$fp_cpu" "$sys_delta" >> "$summary"
+
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+    "$label" "$rc" "$peak" "$avail" "$freev" "$rss" "$anon" "$pte" "$dmab" "$dmao" "$psi" "${oom:-0}" "$oom_source" \
+    "$fp" "$fp_htp" "$fp_cpu" "$sys_delta" >> "$MEMORY_TSV"
+
+  say "    ${C}memory[$label]: footprint=${fp}kB (htp-dmabuf=${fp_htp}kB + cpu-rss=${fp_cpu}kB; sys-delta=${sys_delta}kB) peak-used=${peak}kB min-avail=${avail}kB oom-lines=${oom:-0}${N}" >&2
 }
 
 mem_monitor_stop() {
@@ -2083,13 +2117,20 @@ fi)"
             #   so a plain "appears N times anywhere" test false-positives on good answers.
             # GARBAGE(glued): character-level repeat (e.g. "tütütü...") with no
             #   spaces, invisible to a whitespace split.
-            # Score only the answer: drop everything up to the last </think>.
-            local cookie_ans
-            cookie_ans=$(printf '%s' "$cookie_txt" | perl -0777 -pe 's/.*<\/think>//s; s/\[end of text\]//g; s/^\s+|\s+$//g' 2>/dev/null)
+            # Score only the model's own text: drop the echoed prompt and [end of text].
+            #   GARBAGE(non-english): any letter outside A-Z/a-z (CJK, Cyrillic, Arabic,
+            #     accented Latin, ...) or CJK/fullwidth punctuation anywhere in the
+            #     generation, <think> block included.
+            #   Answer = text after the last </think>; with an unclosed <think> (hit the
+            #     -n limit while reasoning) the reasoning itself counts as the answer.
+            #     One English word is enough; GARBAGE(<think>) only when </think> is
+            #     followed by nothing, GARBAGE(empty) when there is no word at all.
+            local cookie_gen cookie_ans
+            cookie_gen=$(printf '%s' "$cookie_txt" | perl -0777 -pe 's/^\s*You are a helpful assistant\.\s*Answer concisely\.\s*What is the best cookie in the world\?//s; s/\[end of text\]//g; s/^\s+|\s+$//g' 2>/dev/null)
+            cookie_ans=$(printf '%s' "$cookie_gen" | perl -0777 -pe 'if (/<\/think>/) { s/.*<\/think>//s } else { s/.*<think>//s } s/^\s+|\s+$//g' 2>/dev/null)
             cookie_ok=$(printf '%s' "$cookie_ans" | awk '{
-                len=length($0); if (len<20) { print "GARBAGE(short)"; exit }
                 if ($0 ~ /\[New LWP|backtrace|ggml_abort|libthread_db|Thread debugging|Inferior.*detached|from \/|#[0-9]+ 0x/) { print "GARBAGE(crash)"; exit }
-                n=split($0,w," "); if (n<8) { print "GARBAGE(short)"; exit }
+                n=split($0,w," "); if (n<8) { print "OK"; exit }
                 for(i=1;i<=n;i++) c[w[i]]++
                 top=0; distinct=0; for(k in c){ distinct++; if(c[k]>top) top=c[k] }
                 if (top/n > 0.5) { print "GARBAGE(repeat)"; exit }
@@ -2119,10 +2160,14 @@ fi)"
             [ -z "$cookie_ok" ] && cookie_ok="ERR"
             if [ "${cookie_rc:-1}" != 0 ] || ! printf '%s\n' "$cookie_raw" | grep -q '^COOKIE='; then
               cookie_ok="ERR"
-            elif [ -z "$(printf '%s' "$cookie_txt" | tr -d ' \t')" ]; then
+            elif [ -z "$(printf '%s' "$cookie_gen" | tr -d ' \t')" ]; then
               cookie_ok="GARBAGE(empty)"
-            elif printf '%s' "$cookie_txt" | grep -q '<think>' && { [ -z "$cookie_ans" ] || ! printf '%s' "$cookie_txt" | grep -q '</think>'; }; then
+            elif printf '%s' "$cookie_gen" | perl -0777 -CS -ne 'exit(/(?![A-Za-z])\p{L}|[\x{3000}-\x{303F}\x{FF00}-\x{FFEF}]/ ? 0 : 1)' 2>/dev/null; then
+              cookie_ok="GARBAGE(non-english)"
+            elif printf '%s' "$cookie_gen" | grep -q '</think>' && ! printf '%s' "$cookie_ans" | grep -q '[A-Za-z]'; then
               cookie_ok="GARBAGE(<think>)"
+            elif ! printf '%s' "$cookie_ans" | grep -q '[A-Za-z]'; then
+              cookie_ok="GARBAGE(empty)"
             fi
           fi
 
@@ -2359,6 +2404,19 @@ summarise() {
                   else           print "_Quality checks were skipped for this run (--only-perf) — performance numbers alone do NOT establish correctness._"
                 }' "$TSV"
     echo
+    if [ "$COLLECT_MEMORY" = 1 ] && [ -s "$MEMORY_TSV" ]; then
+      echo '## Memory footprint'
+      echo
+      echo '_Footprint = HTP (dma-buf growth since launch: weights, KV, compute buffers) + CPU (peak process RSS). Sys delta = peak system RAM used minus its value at launch (cross-check; includes other processes). MiB; peaks of the two parts may occur at different times._'
+      echo
+      echo '| Run | Footprint | HTP dma-buf | CPU RSS | Sys delta | OOM |'
+      echo '|---|---|---|---|---|---|'
+      awk -F'\t' 'NR==1 { for (i=1; i<=NF; i++) c[$i]=i; next }
+        function mib(v) { return (v == "" || v < 0) ? "NA" : sprintf("%.0f", v / 1024) }
+        { printf "| %s | %s | %s | %s | %s | %s |\n", $c["label"], mib($c["footprint_kB"]), mib($c["footprint_htp_dmabuf_kB"]),
+                 mib($c["footprint_cpu_rss_kB"]), mib($c["system_used_delta_kB"]), ($c["oom_lines"] > 0 ? $c["oom_lines"] : "-") }' "$MEMORY_TSV"
+      echo
+    fi
     echo "Raw logs: \`$LOGS\`  ·  iq transcripts: \`$LOGS/iq_*.txt\`  ·  cookie texts: \`$LOGS/cookie_*.txt\`"
     if [ "$COLLECT_MEMORY" = 1 ]; then echo "Memory diagnostics: \`$MEMORY_LOGS\`  ·  peak summary: \`$MEMORY_TSV\`"; fi
   } > "$SUMMARY"
