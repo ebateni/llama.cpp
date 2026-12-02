@@ -245,6 +245,7 @@ MODELS=${MODELS% }
 
 # Phase switches.
 DO_BUILD=1; DO_DEPLOY=1; DO_BENCH=1; DO_IQ=1; DO_COOKIE=1; DO_NEEDLE=1; DO_RUN=1; DO_PPL=0; DO_KLD=0
+KLD_BASES_DONE=""
 REBOOT_BEFORE_TEST=0
 
 # Wipe $PKG_DEV on the device before pushing. Off by default because a full
