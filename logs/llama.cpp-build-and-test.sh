@@ -167,6 +167,7 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
                                         # interactions between a change and batch
                                         # size. Default: single value, no sweep.
 : "${BATCH:=}"                          # llama-bench -b (batch size); empty = llama-bench default
+: "${KV_TYPE:=}"                        # KV cache type for -ctk/-ctv (e.g. q8_0); empty = llama.cpp default (f16)
 : "${REPS:=5}"                 # llama-bench -r (matches llama-bench's native default)
 : "${DEV_SETTLE:=5}"           # seconds to wait before each device run, after no llama- process is left
 : "${DEV_IDLE_TIMEOUT:=60}"     # max seconds to wait for the previous llama- process to exit (never killed)
@@ -287,6 +288,8 @@ while [ $# -gt 0 ]; do
     --pp-tokens=*) PP_TOKENS=${1#--pp-tokens=} ;;
     --batch)      BATCH=$2; shift ;;
     --batch=*)    BATCH=${1#--batch=} ;;
+    --kv-type)    KV_TYPE=$2; shift ;;
+    --kv-type=*)  KV_TYPE=${1#--kv-type=} ;;
     -h|--help)    awk 'NR>1 && /^#/{sub(/^# ?/,"");print;next} NR>1{exit}' "$0"; exit 0 ;;
     *) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
   esac
@@ -520,6 +523,7 @@ PPL_TMO=$PPL_TMO
 CTX=$CTX
 PP_TOKENS=$PP_TOKENS
 BATCH=$BATCH
+KV_TYPE=$KV_TYPE
 AB_VAR="$AB_VAR"   # name of the env var being A/B-swept this run (may be empty)
 HEX_PROFILE=$HEX_PROFILE   # GGML_HEXAGON_PROFILE for the PP bench (0 = off)
 PROF_FILE=/data/local/tmp/bench_pp_prof.txt
@@ -614,6 +618,8 @@ clidevslash() {
 devarg() { local d=\$(clidev "\$1" "\$2"); [ -n "\$d" ] && echo "-dev \$d" || echo ""; }
 # devargslash <n> <split> -> "--device X" or "" (llama-bench)
 devargslash() { local d=\$(clidevslash "\$1" "\$2"); [ -n "\$d" ] && echo "--device \$d" || echo ""; }
+# kvargs -> "-ctk T -ctv T" or "" (KV_TYPE)
+kvargs() { [ -n "\$KV_TYPE" ] && echo "-ctk \$KV_TYPE -ctv \$KV_TYPE" || echo ""; }
 # set_scatter <split> — set AR_SCATTER=1 for tensor-scatter, unset (backend default) otherwise
 # (plain variable; picked up by hexenv() below, not exported)
 set_scatter() {
@@ -754,6 +760,7 @@ case "\$CMD" in
       -d "\$pp_depth" \
       -ub "\$ub" \
       \$([ -n "\$BATCH" ] && echo "-b \$BATCH") \
+      \$(kvargs) \
       -r $REPS \
       > "\$pp_out" \
       2> "\$pp_fifo"
@@ -910,6 +917,7 @@ case "\$CMD" in
       -ub "\$ub" \
       -d "\$tg_depth" \
       \$([ -n "\$BATCH" ] && echo "-b \$BATCH") \
+      \$(kvargs) \
       -r $REPS \
       > "\$tg_out" \
       2> "\$tg_fifo"
@@ -983,7 +991,7 @@ The chemical symbol for gold is"; E="Au" ;;
 The opposite of \\"hot\\" is"; E="cold" ;;
       esac
       raw=\$( { timeout \$(qtmo \$m) env \$(hexenv) setsid -w \$COMP -m \$MODELS/\$m.gguf \$(devarg \$n \$sp) \$(smode \$n \$sp) \\
-              -c \$CTX -ngl 99 -no-cnv --temp 0 -sys "\$SYS" -p "\$P" -n 32; } \\
+              -c \$CTX \$(kvargs) -ngl 99 -no-cnv --temp 0 -sys "\$SYS" -p "\$P" -n 32; } \\
               2>>$([ "${HEXAGON_VERBOSE:-0}" = 1 ] && echo /data/local/tmp/iq_verbose.log || echo /dev/null) \\
             | tr -d '\r' | tr '\n' ' ')
       case "\$raw" in *"</think>"*) ans=\${raw##*</think>} ;; *) ans=\$raw ;; esac
@@ -1013,7 +1021,7 @@ The opposite of \\"hot\\" is"; E="cold" ;;
     printf '%s\n\n%s\n' 'You are a helpful assistant. Answer concisely.' 'What is the best cookie in the world?' > /data/local/tmp/cookie.txt
     rm -f /data/local/tmp/cookie_rc
     out=\$( { timeout \$(qtmo \$m) env \$(hexenv) setsid -w \$COMP -m \$MODELS/\$m.gguf \$(devarg \$n \$sp) \$(smode \$n \$sp) \\
-            -c \$CTX -ngl 99 -no-cnv --temp 0 -f /data/local/tmp/cookie.txt -n 128 \\
+            -c \$CTX \$(kvargs) -ngl 99 -no-cnv --temp 0 -f /data/local/tmp/cookie.txt -n 128 \\
             2>>$([ "${HEXAGON_VERBOSE:-0}" = 1 ] && echo /data/local/tmp/cookie_verbose.log || echo /dev/null); echo \$? > /data/local/tmp/cookie_rc; } \\
           | tr -d '\r' | tr '\n' ' ')
     echo "COOKIE=\$out"
@@ -1033,7 +1041,7 @@ The opposite of \\"hot\\" is"; E="cold" ;;
     set_scatter "\$sp"
     set_ab "\$ab"
     out=\$(timeout \$(( \$(qtmo \$m) + 60 )) env \$(hexenv) setsid -w \$COMP -m \$MODELS/\$m.gguf \$(devarg \$n \$sp) \$(smode \$n \$sp) \\
-            -c \$CTX -ngl 99 -no-cnv -f \$PROMPT -n 128 2>/dev/null | tr -d '\r')
+            -c \$CTX \$(kvargs) -ngl 99 -no-cnv -f \$PROMPT -n 128 2>/dev/null | tr -d '\r')
     case "\$out" in *"$NEEDLE"*) echo "NEEDLE=PASS" ;; *) echo "NEEDLE=FAIL" ;; esac
     ;;
 
@@ -1045,7 +1053,7 @@ The opposite of \\"hot\\" is"; E="cold" ;;
     set_scatter "\$sp"
     set_ab "\$ab"
     out=\$(timeout \$PPL_TMO env \$(hexenv) setsid -w \$PPLBIN -m \$MODELS/\$m.gguf \$(devarg \$n \$sp) \$(smode \$n \$sp) \\
-            -c \$PPL_CTX -ngl 99 -f \$PPL_TEXT --chunks \$PPL_CHUNKS 2>&1 | tr -d '\r')
+            -c \$PPL_CTX \$(kvargs) -ngl 99 -f \$PPL_TEXT --chunks \$PPL_CHUNKS 2>&1 | tr -d '\r')
     printf '%s\n' "\$out" | tail -n 5
     echo "PPL=\$(printf '%s\n' "\$out" | sed -n 's/.*Final estimate: PPL = \([0-9.]*\).*/\1/p' | tail -n 1)"
     ;;
@@ -1527,6 +1535,7 @@ write_run_config() {
     printf 'SPLITS=%q\n' "$SPLITS"
     printf 'UBATCH=%q\n' "$UBATCH"
     printf 'BATCH=%q\n' "$BATCH"
+    printf 'KV_TYPE=%q\n' "$KV_TYPE"
     printf 'MODELS=%q\n' "$MODELS"
     printf 'REPS=%q\n' "$REPS"
     printf 'HEX_PROFILE=%q\n' "$HEX_PROFILE"
@@ -1567,7 +1576,7 @@ write_run_config() {
     env |
       LC_ALL=C sort |
       grep -E \
-        '^(ADB_SERIAL|AB|AB_VAR|CORES|SPLITS|UBATCH|MODELS|REPS|PP_DEPTH|TG_DEPTH|CTX|COLLECT_MEMORY|MEMORY_INTERVAL|HEX_PROFILE|HEX_PROFILE_TG|TG_PROF_N|GGML_|LLAMA_|HEXAGON_|CDSP|ADSP_)=' \
+        '^(ADB_SERIAL|AB|AB_VAR|CORES|SPLITS|UBATCH|KV_TYPE|MODELS|REPS|PP_DEPTH|TG_DEPTH|CTX|COLLECT_MEMORY|MEMORY_INTERVAL|HEX_PROFILE|HEX_PROFILE_TG|TG_PROF_N|GGML_|LLAMA_|HEXAGON_|CDSP|ADSP_)=' \
       || true
 
     echo
@@ -1633,7 +1642,7 @@ log_device_invocation() {
 # DEV_SETTLE more seconds. Never kills: killing a DSP-hung process wedges fastrpc.
 wait_dev_idle() {
   local waited
-  waited=$($ADB shell "n=0; while ps -A -o ARGS 2>/dev/null | grep -v grep | grep -q llama-; do [ \$n -ge $DEV_IDLE_TIMEOUT ] && break; sleep 1; n=\$((n+1)); done; echo \$n" 2>/dev/null | tr -d '\r')
+  waited=$($ADB shell "n=0; while ps -A -o args 2>/dev/null | grep -v grep | grep -q llama-; do [ \$n -ge $DEV_IDLE_TIMEOUT ] && break; sleep 1; n=\$((n+1)); done; echo \$n" 2>/dev/null | tr -d '\r')
   if [ "${waited:-0}" -ge "$DEV_IDLE_TIMEOUT" ] 2>/dev/null; then
     say "  ${Y}previous llama- process still alive after ${DEV_IDLE_TIMEOUT}s${N}" >&2
   fi
@@ -1986,6 +1995,7 @@ run_matrix() {
   if [ -n "$AB_VAR" ]; then
     say "A/B var  : $AB_VAR = $AB"
   fi
+  [ -n "$KV_TYPE" ] && say "kv type  : $KV_TYPE (-ctk/-ctv)"
   say "cores    : $CORES      splits: $SPLITS      ubatch: $UBATCH      reps: $REPS      $(if [ -n "$DEPTHS" ]; then
 echo "depths: $DEPTHS (pp-depth=depth, tg-depth=depth+PP_TOKENS=$PP_TOKENS)"
 else
@@ -2273,7 +2283,7 @@ summarise() {
     echo "- repo HEAD: \`$(cd "$REPO" && git rev-parse --short HEAD)\` (\`$(cd "$REPO" && git rev-parse --abbrev-ref HEAD)\`)"
     echo "- device binaries: \`${DEV_BUILD_INFO:-unknown}\`"
     echo "- date: $(date -Iseconds)"
-    echo "- reps: $REPS, ctx: $CTX, pp-depth: $PP_DEPTH, tg-depth: $TG_DEPTH"
+    echo "- reps: $REPS, ctx: $CTX, pp-depth: $PP_DEPTH, tg-depth: $TG_DEPTH, kv: ${KV_TYPE:-f16}"
     echo "- split mode(s): $SPLITS (1-core rows always run as \"single\" — nothing to split)"
     if [ -n "$AB_VAR" ]; then echo "- A/B variable: \`$AB_VAR\` = $AB"; fi
     echo
