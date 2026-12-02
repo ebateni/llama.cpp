@@ -15,6 +15,9 @@
 #     3. cookie  — open-ended greedy generation, coherence vs baseline
 #     4. needle  — needle-in-haystack recall over a 1k-token prompt
 #     5. ppl     — llama-perplexity over a text file (opt-in: --ppl-file <wiki.test.raw>)
+#        --kld adds KL divergence / same-top-token vs reference logits of the same GGUF:
+#        KLD_REF=cpu (CPU only, default) or KLD_REF=htp (same cores/split on HTP, with
+#        KLD_REF_KV as KV type and KLD_REF_ENV as extra env; AB_VAR left at its default)
 #
 #   Rationale: more than one past optimization on this fork produced *plausible*
 #   text and fully normal llama-bench numbers while silently being wrong (stale
@@ -176,6 +179,14 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 : "${PPL_CHUNKS:=100}"         # llama-perplexity --chunks (-1 = whole file)
 : "${PPL_CTX:=512}"
 : "${PPL_TMO:=3600}"           # ppl timeout (s) per configuration
+: "${PPL_UB:=}"                # llama-perplexity -ub; 1 = token by token (decode-only kernels); empty = default
+: "${KLD_REF:=cpu}"            # --kld reference: cpu | htp
+: "${KLD_REF_KV:=}"            # KV type for KLD_REF=htp (empty = f16)
+: "${KLD_REF_ENV:=}"           # extra VAR=value env for KLD_REF=htp, space separated (e.g. "GGML_HEXAGON_FA_SPLIT=0")
+: "${KLD_DIR:=/data/local/tmp}" # device dir for the reference logits (~2 B x n_vocab x ctx/2 per chunk)
+: "${KLD_REFRESH:=}"           # 1 = regenerate reference logits once per run, 0 = reuse the device cache; empty = 1 for htp, 0 for cpu
+: "${KLD_BASE_TMO:=14400}"     # reference run timeout (s)
+: "${KLD_KEEP:=0}"             # 1 = keep htp reference logits on the device after use
 : "${QTMO:=90}"                # iq/cookie timeout (s); +30s per 4GB of model, needle +60s
 : "${PUSH_RESULTS:=0}"         # --push-results: git commit $OUTDIR + push at the end
 : "${PUSH_ONLY:=}"             # --push-only <dir>: only commit + push an existing run dir (no device)
@@ -233,7 +244,7 @@ MODELS=$(for spec in $MODELS; do printf '%s ' "$(printf '%s' "$spec" | sed -E 's
 MODELS=${MODELS% }
 
 # Phase switches.
-DO_BUILD=1; DO_DEPLOY=1; DO_BENCH=1; DO_IQ=1; DO_COOKIE=1; DO_NEEDLE=1; DO_RUN=1; DO_PPL=0
+DO_BUILD=1; DO_DEPLOY=1; DO_BENCH=1; DO_IQ=1; DO_COOKIE=1; DO_NEEDLE=1; DO_RUN=1; DO_PPL=0; DO_KLD=0
 REBOOT_BEFORE_TEST=0
 
 # Wipe $PKG_DEV on the device before pushing. Off by default because a full
@@ -253,11 +264,12 @@ while [ $# -gt 0 ]; do
     --no-cookie)  DO_COOKIE=0 ;;
     --no-needle)  DO_NEEDLE=0 ;;
     --ppl)        DO_PPL=1 ;;
+    --kld)        DO_PPL=1; DO_KLD=1 ;;
     --ppl-file)   PPL_FILE=$2; DO_PPL=1; shift ;;
     --ppl-file=*) PPL_FILE=${1#--ppl-file=}; DO_PPL=1 ;;
     --ppl-chunks) PPL_CHUNKS=$2; shift ;;
     --ppl-chunks=*) PPL_CHUNKS=${1#--ppl-chunks=} ;;
-    --no-run)     DO_DEPLOY=0; DO_BENCH=0; DO_IQ=0; DO_COOKIE=0; DO_NEEDLE=0; DO_PPL=0 ;;
+    --no-run)     DO_DEPLOY=0; DO_BENCH=0; DO_IQ=0; DO_COOKIE=0; DO_NEEDLE=0; DO_PPL=0; DO_KLD=0 ;;
     --clean)      DO_CLEAN=1 ;;
     --android)    PLATFORM=android ;;
     --device)     DEVICE=$2; shift ;;
@@ -520,6 +532,13 @@ PPL_TEXT=$PPL_DEV
 PPL_CHUNKS=$PPL_CHUNKS
 PPL_CTX=$PPL_CTX
 PPL_TMO=$PPL_TMO
+PPL_UB=$PPL_UB
+KLD=$DO_KLD
+KLD_REF=$KLD_REF
+KLD_REF_KV=$KLD_REF_KV
+KLD_REF_ENV="$KLD_REF_ENV"
+KLD_DIR=$KLD_DIR
+KLD_BASE_TMO=$KLD_BASE_TMO
 CTX=$CTX
 PP_TOKENS=$PP_TOKENS
 BATCH=$BATCH
@@ -620,6 +639,14 @@ devarg() { local d=\$(clidev "\$1" "\$2"); [ -n "\$d" ] && echo "-dev \$d" || ec
 devargslash() { local d=\$(clidevslash "\$1" "\$2"); [ -n "\$d" ] && echo "--device \$d" || echo ""; }
 # kvargs -> "-ctk T -ctv T" or "" (KV_TYPE)
 kvargs() { [ -n "\$KV_TYPE" ] && echo "-ctk \$KV_TYPE -ctv \$KV_TYPE" || echo ""; }
+# kbfile <model> <cores> <split> -> reference logits path for --kld (cpu: one per model;
+# htp: one per cores/split, keyed on ref KV/env, package and PPL_UB)
+kbfile() {
+  local tag=cpu
+  [ "\$KLD_REF" = htp ] && tag="htp-\$2c-\$3-\$(printf '%s' "\$KLD_REF_KV|\$KLD_REF_ENV|\$PKG|\$PPL_UB" | cksum | cut -d' ' -f1)"
+  echo "\$KLD_DIR/kld-base-\$1-c\$PPL_CTX-n\$PPL_CHUNKS-\$tag.bin"
+}
+pplub() { [ -n "\$PPL_UB" ] && echo "-ub \$PPL_UB" || echo ""; }
 # set_scatter <split> — set AR_SCATTER=1 for tensor-scatter, unset (backend default) otherwise
 # (plain variable; picked up by hexenv() below, not exported)
 set_scatter() {
@@ -1045,17 +1072,54 @@ The opposite of \\"hot\\" is"; E="cold" ;;
     case "\$out" in *"$NEEDLE"*) echo "NEEDLE=PASS" ;; *) echo "NEEDLE=FAIL" ;; esac
     ;;
 
+  # kldbase <model> <cores> <split> <refresh>
+  #   Reference logits for --kld (KLD_REF=cpu|htp), kept on the device and reused.
+  #   Emits: "BASE_PPL=<ppl>" ("cached" if the file already existed)
+  kldbase)
+    m=\$1; n=\$2; sp=\$3; kb=\$(kbfile \$1 \$2 \$3)
+    if [ -s "\$kb" ] && [ "\$4" != 1 ]; then echo "BASE_PPL=cached \$kb"; exit 0; fi
+    rm -f "\$kb"
+    if [ "\$KLD_REF" = htp ]; then
+      GGML_HEXAGON_DEVICES=\$(hexdevices \$n \$sp)
+      set_scatter "\$sp"
+      AB_VAR=
+      KV_TYPE=\$KLD_REF_KV
+      echo "HARNESS_ENV kldbase htp \$(hexenv) \$KLD_REF_ENV kv=\${KV_TYPE:-f16} ub=\${PPL_UB:-default}"
+      out=\$(timeout \$KLD_BASE_TMO env \$(hexenv) \$KLD_REF_ENV setsid -w \$PPLBIN -m \$MODELS/\$m.gguf \$(devarg \$n \$sp) \$(smode \$n \$sp) \\
+              -c \$PPL_CTX \$(kvargs) -ngl 99 \$(pplub) -f \$PPL_TEXT --chunks \$PPL_CHUNKS --kl-divergence-base "\$kb" 2>&1 | tr -d '\r')
+    else
+      out=\$(timeout \$KLD_BASE_TMO env LD_LIBRARY_PATH=\$LIB setsid -w \$PPLBIN -m \$MODELS/\$m.gguf -dev none -ngl 0 \\
+              -c \$PPL_CTX -f \$PPL_TEXT --chunks \$PPL_CHUNKS --kl-divergence-base "\$kb" 2>&1 | tr -d '\r')
+    fi
+    printf '%s\n' "\$out" | tail -n 5
+    bp=\$(printf '%s\n' "\$out" | sed -n 's/.*Final estimate: PPL = \([0-9.]*\).*/\1/p' | tail -n 1)
+    [ -z "\$bp" ] && rm -f "\$kb"
+    echo "BASE_PPL=\$bp"
+    ;;
+
+  # kldrm <model> <cores> <split> — delete the kldbase reference logits
+  kldrm) rm -f "\$(kbfile \$1 \$2 \$3)" ;;
+
   # ppl <model> <cores> <split> <abval>
   #   Emits: the last lines of llama-perplexity, then "PPL=<final estimate>"
+  #   With KLD=1 also "KLD=<mean KLD>" and "TOP1=<same top token %>" vs the kldbase logits
   ppl)
     m=\$1; n=\$2; sp=\$3; ab=\$4
     GGML_HEXAGON_DEVICES=\$(hexdevices \$n \$sp)
     set_scatter "\$sp"
     set_ab "\$ab"
+    kargs=""; [ "\$KLD" = 1 ] && kargs="--kl-divergence-base \$(kbfile \$m \$n \$sp) --kl-divergence"
     out=\$(timeout \$PPL_TMO env \$(hexenv) setsid -w \$PPLBIN -m \$MODELS/\$m.gguf \$(devarg \$n \$sp) \$(smode \$n \$sp) \\
-            -c \$PPL_CTX \$(kvargs) -ngl 99 -f \$PPL_TEXT --chunks \$PPL_CHUNKS 2>&1 | tr -d '\r')
-    printf '%s\n' "\$out" | tail -n 5
-    echo "PPL=\$(printf '%s\n' "\$out" | sed -n 's/.*Final estimate: PPL = \([0-9.]*\).*/\1/p' | tail -n 1)"
+            -c \$PPL_CTX \$(kvargs) -ngl 99 \$(pplub) -f \$PPL_TEXT --chunks \$PPL_CHUNKS \$kargs 2>&1 | tr -d '\r')
+    if [ "\$KLD" = 1 ]; then
+      printf '%s\n' "\$out" | grep -E 'Mean +PPL|Mean +KLD|Maximum KLD|99\.0% +KLD|RMS Δp|Same top p'
+      echo "PPL=\$(printf '%s\n' "\$out" | sed -n 's/^Mean PPL(Q) *: *\([0-9.]*\).*/\1/p' | tail -n 1)"
+      echo "KLD=\$(printf '%s\n' "\$out" | sed -n 's/^Mean *KLD: *\([0-9.]*\).*/\1/p' | tail -n 1)"
+      echo "TOP1=\$(printf '%s\n' "\$out" | sed -n 's/^Same top p: *\([0-9.]*\).*/\1/p' | tail -n 1)"
+    else
+      printf '%s\n' "\$out" | tail -n 5
+      echo "PPL=\$(printf '%s\n' "\$out" | sed -n 's/.*Final estimate: PPL = \([0-9.]*\).*/\1/p' | tail -n 1)"
+    fi
     ;;
 
   # testops <cores> <abval> <op> [pattern]
@@ -1076,7 +1140,7 @@ The opposite of \\"hot\\" is"; E="cold" ;;
     ) 2>&1 | tr -d '\r'
     ;;
 
-  *) echo "usage: llama.cpp-build-and-test-dev.sh <bench|iq|cookie|needle|ppl> <model> <cores> <split> <abval> [ubatch] | testops <cores> <abval> <op> [pattern]" >&2; exit 2 ;;
+  *) echo "usage: llama.cpp-build-and-test-dev.sh <bench|iq|cookie|needle|ppl> <model> <cores> <split> <abval> [ubatch] | kldbase <model> <cores> <split> <refresh> | testops <cores> <abval> <op> [pattern]" >&2; exit 2 ;;
 esac
 DEVEOF
 
@@ -1556,6 +1620,11 @@ write_run_config() {
     printf 'DO_COOKIE=%q\n' "$DO_COOKIE"
     printf 'DO_NEEDLE=%q\n' "$DO_NEEDLE"
     printf 'DO_PPL=%q\n' "$DO_PPL"
+    printf 'DO_KLD=%q\n' "$DO_KLD"
+    printf 'PPL_UB=%q\n' "$PPL_UB"
+    printf 'KLD_REF=%q\n' "$KLD_REF"
+    printf 'KLD_REF_KV=%q\n' "$KLD_REF_KV"
+    printf 'KLD_REF_ENV=%q\n' "$KLD_REF_ENV"
     printf 'DO_PP=%q\n' "${DO_PP:-1}"
     printf 'DO_TG=%q\n' "${DO_TG:-1}"
 
@@ -1576,7 +1645,7 @@ write_run_config() {
     env |
       LC_ALL=C sort |
       grep -E \
-        '^(ADB_SERIAL|AB|AB_VAR|CORES|SPLITS|UBATCH|KV_TYPE|MODELS|REPS|PP_DEPTH|TG_DEPTH|CTX|COLLECT_MEMORY|MEMORY_INTERVAL|HEX_PROFILE|HEX_PROFILE_TG|TG_PROF_N|GGML_|LLAMA_|HEXAGON_|CDSP|ADSP_)=' \
+        '^(ADB_SERIAL|AB|AB_VAR|CORES|SPLITS|UBATCH|KV_TYPE|KLD_REF|KLD_REF_KV|KLD_REF_ENV|PPL_UB|MODELS|REPS|PP_DEPTH|TG_DEPTH|CTX|COLLECT_MEMORY|MEMORY_INTERVAL|HEX_PROFILE|HEX_PROFILE_TG|TG_PROF_N|GGML_|LLAMA_|HEXAGON_|CDSP|ADSP_)=' \
       || true
 
     echo
@@ -1996,6 +2065,7 @@ run_matrix() {
     say "A/B var  : $AB_VAR = $AB"
   fi
   [ -n "$KV_TYPE" ] && say "kv type  : $KV_TYPE (-ctk/-ctv)"
+  [ "$DO_KLD" = 1 ] && say "kld ref  : $KLD_REF$([ "$KLD_REF" = htp ] && echo " kv=${KLD_REF_KV:-f16} env=${KLD_REF_ENV:-none}")  ppl ub=${PPL_UB:-default}"
   say "cores    : $CORES      splits: $SPLITS      ubatch: $UBATCH      reps: $REPS      $(if [ -n "$DEPTHS" ]; then
 echo "depths: $DEPTHS (pp-depth=depth, tg-depth=depth+PP_TOKENS=$PP_TOKENS)"
 else
@@ -2010,7 +2080,7 @@ fi)"
   say "outdir   : $OUTDIR"
   say ""
 
-  printf 'model\tcores\tsplit\tab\tubatch\tpp_tokens\tpp_ts\ttg_ts\tiq\tneedle\tcookie_ok\tdepth\tppl\n' > "$TSV"
+  printf 'model\tcores\tsplit\tab\tubatch\tpp_tokens\tpp_ts\ttg_ts\tiq\tneedle\tcookie_ok\tdepth\tppl\tkld\ttop1\n' > "$TSV"
 
   # If no A/B var is configured, run the loop body once with a placeholder value.
   local ab_values="$AB"; [ -z "$AB_VAR" ] && ab_values="-"
@@ -2099,7 +2169,7 @@ fi)"
         IFS=,; for abv in $ab_values; do IFS=$IFSB
 
           # --- quality checks: independent of ubatch, so measured once -------
-          local iq="-" needle="-" cookie_ok="-" cookie_txt="" ppl="-"
+          local iq="-" needle="-" cookie_ok="-" cookie_txt="" ppl="-" kld="-" top1="-"
           begin_row_recovery_window
           if [ "$DO_IQ" = 1 ]; then
             local iq_raw; iq_raw=$(monitored_dev "iq_${model}_${n}c_${sp}_ab${abv}${depth_tag}" llama-completion iq "$model" "$n" "$sp_dev" "$abv")
@@ -2121,11 +2191,28 @@ fi)"
             needle=$(monitored_dev "needle_${model}_${n}c_${sp}_ab${abv}${depth_tag}" llama-completion needle "$model" "$n" "$sp_dev" "$abv" | sed -n 's/^NEEDLE=//p')
             [ -z "$needle" ] && needle="ERR"
           fi
-          if [ "$DO_PPL" = 1 ]; then
+          # ppl/kld do not depend on the bench depth: run them at the first depth only
+          if [ "$DO_PPL" = 1 ] && [ "$depth" = "${depth_values%%,*}" ]; then
+            if [ "$DO_KLD" = 1 ]; then
+              local kb_key="$model" kb_refresh="${KLD_REFRESH:-$([ "$KLD_REF" = htp ] && echo 1 || echo 0)}" kb_raw kb_ppl
+              [ "$KLD_REF" = htp ] && kb_key="$model|$n|$sp_dev"
+              case " $KLD_BASES_DONE " in *" $kb_key "*) kb_refresh=0 ;; esac
+              say "kld base: $KLD_REF reference logits for $model ${n}c $sp (ctx $PPL_CTX, $PPL_CHUNKS chunks)"
+              kb_raw=$(monitored_dev "kldbase_${model}_${n}c_${sp}" llama-perplexity kldbase "$model" "$n" "$sp_dev" "$kb_refresh")
+              printf '%s\n' "$kb_raw" > "$(unique_log_path "$LOGS/kldbase_${model}_${n}c_${sp}.txt")"
+              kb_ppl=$(printf '%s\n' "$kb_raw" | sed -n 's/^BASE_PPL=//p')
+              [ -n "$kb_ppl" ] || die "kld base run failed for $model ${n}c (see $LOGS/kldbase_${model}_${n}c_${sp}.txt)"
+              say "kld base: $model ${n}c $KLD_REF PPL=$kb_ppl"
+              KLD_BASES_DONE="$KLD_BASES_DONE $kb_key"
+            fi
             local ppl_raw; ppl_raw=$(monitored_dev "ppl_${model}_${n}c_${sp}_ab${abv}${depth_tag}" llama-perplexity ppl "$model" "$n" "$sp_dev" "$abv")
             printf '%s\n' "$ppl_raw" > "$(unique_log_path "$LOGS/ppl_${model}_${n}c_${sp}_ab${abv}${depth_tag}.txt")"
             ppl=$(printf '%s\n' "$ppl_raw" | sed -n 's/^PPL=//p')
             [ -z "$ppl" ] && ppl="ERR"
+            if [ "$DO_KLD" = 1 ]; then
+              kld=$(printf '%s\n' "$ppl_raw" | sed -n 's/^KLD=//p'); [ -z "$kld" ] && kld="ERR"
+              top1=$(printf '%s\n' "$ppl_raw" | sed -n 's/^TOP1=//p'); [ -z "$top1" ] && top1="ERR"
+            fi
           fi
           if [ "$DO_COOKIE" = 1 ]; then
             local cookie_raw cookie_rc
@@ -2250,17 +2337,22 @@ fi)"
               fi
             fi
 
-            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-                   "$model" "$n" "$sp" "$abv" "$ub_used" "$ppt" "$pp" "$tg" "$iq" "$needle" "$cookie_ok" "$PP_DEPTH_RUN" "$ppl" >> "$TSV"
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+                   "$model" "$n" "$sp" "$abv" "$ub_used" "$ppt" "$pp" "$tg" "$iq" "$needle" "$cookie_ok" "$PP_DEPTH_RUN" "$ppl" "$kld" "$top1" >> "$TSV"
 
-            local flag="$G"; case "$needle$cookie_ok$ppl" in *FAIL*|*GARBAGE*|*ERR*) flag="$R" ;; esac
-            printf '  %-32s %dc %-6s ab=%-4s pp=%-6s ppd=%-6s tgd=%-6s ub=%-5s pp_ts=%-9s tg=%-7s %siq=%s needle=%s cookie=%s ppl=%s%s%s\n' \
-                   "$model" "$n" "$sp" "$abv" "$ppt" "$PP_DEPTH_RUN" "$TG_DEPTH_PP" "$ub_used" "$pp" "$tg" "$flag" "$iq" "$needle" "$cookie_ok" "$ppl" "$N" "$ub_note"
+            local flag="$G"; case "$needle$cookie_ok$ppl$kld" in *FAIL*|*GARBAGE*|*ERR*) flag="$R" ;; esac
+            printf '  %-32s %dc %-6s ab=%-4s pp=%-6s ppd=%-6s tgd=%-6s ub=%-5s pp_ts=%-9s tg=%-7s %siq=%s needle=%s cookie=%s ppl=%s%s%s%s\n' \
+                   "$model" "$n" "$sp" "$abv" "$ppt" "$PP_DEPTH_RUN" "$TG_DEPTH_PP" "$ub_used" "$pp" "$tg" "$flag" "$iq" "$needle" "$cookie_ok" "$ppl" \
+                   "$([ "$DO_KLD" = 1 ] && echo " kld=$kld top1=$top1")" "$N" "$ub_note"
             finish_row_recovery_window || return 1
           done
           done
         done
       done
+        # htp references are per cores/split and regenerated each run: free the device space
+        if [ "$DO_KLD" = 1 ] && [ "$DO_PPL" = 1 ] && [ "$KLD_REF" = htp ] && [ "${KLD_KEEP:-0}" != 1 ]; then
+          dev kldrm "$model" "$n" "$sp_dev" >/dev/null 2>&1
+        fi
     done
   done
     done
@@ -2284,13 +2376,14 @@ summarise() {
     echo "- device binaries: \`${DEV_BUILD_INFO:-unknown}\`"
     echo "- date: $(date -Iseconds)"
     echo "- reps: $REPS, ctx: $CTX, pp-depth: $PP_DEPTH, tg-depth: $TG_DEPTH, kv: ${KV_TYPE:-f16}"
+    if [ "$DO_KLD" = 1 ]; then echo "- kld ref: $KLD_REF$([ "$KLD_REF" = htp ] && echo " (kv ${KLD_REF_KV:-f16}${KLD_REF_ENV:+, $KLD_REF_ENV})"), ppl ctx $PPL_CTX, chunks $PPL_CHUNKS, ub ${PPL_UB:-default}"; fi
     echo "- split mode(s): $SPLITS (1-core rows always run as \"single\" — nothing to split)"
     if [ -n "$AB_VAR" ]; then echo "- A/B variable: \`$AB_VAR\` = $AB"; fi
     echo
     echo '## Results'
     echo
-    echo "| model | cores | split | ${AB_VAR:-ab} | ubatch | pp_tok | depth | PP t/s | PP x1c | TG t/s | TG x1c | IQ | needle | cookie | PPL |"
-    echo '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'
+    echo "| model | cores | split | ${AB_VAR:-ab} | ubatch | pp_tok | depth | PP t/s | PP x1c | TG t/s | TG x1c | IQ | needle | cookie | PPL | KLD | top1 % |"
+    echo '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'
     # "x1c" = speedup vs this model's 1-core ("single") result at the same
     # ab — computed here (not stored in the TSV) so it stays correct regardless
     # of which cores/splits were run. Keyed on model+ab only (NOT ubatch): the
@@ -2310,7 +2403,7 @@ summarise() {
         k = $1 SUBSEP $4 SUBSEP $5 SUBSEP $6 SUBSEP $12
         ppx = ((k in bp) && $7!="NA" && $7!="-" && bp[k]+0!=0) ? sprintf("%.2fx", $7/bp[k]) : "NA"
         tgx = ((k in bt) && $8!="NA" && $8!="-" && bt[k]+0!=0) ? sprintf("%.2fx", $8/bt[k]) : "NA"
-        printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$12,$7,ppx,$8,tgx,$9,$10,$11,$13
+        printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$12,$7,ppx,$8,tgx,$9,$10,$11,$13,$14,$15
       }' "$TSV" "$TSV"
     echo
 
@@ -2321,8 +2414,8 @@ summarise() {
     if [ "$split_n" -gt 1 ]; then
       echo '## Split-mode comparison (per model / cores / ubatch)'
       echo
-      echo '| model | cores | split | ab | ubatch | pp_tok | depth | PP t/s | PP x1c | TG t/s | TG x1c | IQ | needle | cookie | PPL |'
-      echo '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'
+      echo '| model | cores | split | ab | ubatch | pp_tok | depth | PP t/s | PP x1c | TG t/s | TG x1c | IQ | needle | cookie | PPL | KLD | top1 % |'
+      echo '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'
       awk -F'\t' '
         FNR==1 { next }
         FNR==NR {
@@ -2336,7 +2429,7 @@ summarise() {
           k = $1 SUBSEP $4 SUBSEP $5 SUBSEP $6 SUBSEP $12
           ppx = ((k in bp) && $7!="NA" && $7!="-" && bp[k]+0!=0) ? sprintf("%.2fx", $7/bp[k]) : "NA"
           tgx = ((k in bt) && $8!="NA" && $8!="-" && bt[k]+0!=0) ? sprintf("%.2fx", $8/bt[k]) : "NA"
-          printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$12,$7,ppx,$8,tgx,$9,$10,$11,$13
+          printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$12,$7,ppx,$8,tgx,$9,$10,$11,$13,$14,$15
         }' "$TSV" "$TSV" \
         | sort -t'|' -k2,2 -k3,3n
       echo
