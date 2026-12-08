@@ -158,6 +158,10 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
                                         # e.g. AB_VAR=GGML_HEXAGON_AR_SCATTER to
                                         # A/B a var supported by your build.
 : "${AB:=0,1}"                         # values of $AB_VAR to compare; ignored if AB_VAR=""
+: "${HEX_ENV:=}"                        # extra fixed env for every device run, space separated
+                                        # VAR=value pairs (no whitespace in values), e.g.
+                                        # HEX_ENV="GGML_HEXAGON_MM_NSPLIT=1 GGML_HEXAGON_EARLY_FLUSH=16"
+                                        # (not swept; use AB_VAR for A/B)
 : "${CORES:=1,2,4}"                    # core counts
 : "${SPLITS:=tensor}"                  # multi-core split mode(s) to test when
                                         # cores>1: tensor | tensor-scatter | layer | row | layer-row | tensor-row | sequence
@@ -172,6 +176,8 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 : "${BATCH:=}"                          # llama-bench -b (batch size); empty = llama-bench default
 : "${KV_TYPE:=}"                        # KV cache type for -ctk/-ctv (e.g. q8_0); empty = llama.cpp default (f16)
 : "${REPS:=5}"                 # llama-bench -r (matches llama-bench's native default)
+: "${RUNS:=1}"                 # separate processes per model/config row; A/B values interleave each round, so
+                               # per-process effects (buffer placement, mode flips) show up as repeated rows
 : "${DEV_SETTLE:=5}"           # seconds to wait before each device run, after no llama- process is left
 : "${DEV_IDLE_TIMEOUT:=60}"     # max seconds to wait for the previous llama- process to exit (never killed)
 : "${PPL_FILE:=}"              # host text pushed to $PPL_DEV when absent (e.g. wiki.test.raw)
@@ -682,6 +688,7 @@ hexenv() {
   [ -n "\${GGML_HEXAGON_OPLOWER:-}" ] && printf '%s=%s ' GGML_HEXAGON_OPLOWER "\$GGML_HEXAGON_OPLOWER"
   [ "$PLATFORM" = "android" ] && printf '%s=%s ' ADSP_LIBRARY_PATH "\$LIB"
   [ -n "\$AB_VAR" ] && printf '%s=%s ' "\$AB_VAR" "\$AB_VAL"
+  printf '%s ' $HEX_ENV
 }
 
 CMD=\$1; shift
@@ -1603,6 +1610,7 @@ write_run_config() {
     printf 'KV_TYPE=%q\n' "$KV_TYPE"
     printf 'MODELS=%q\n' "$MODELS"
     printf 'REPS=%q\n' "$REPS"
+    printf 'RUNS=%q\n' "$RUNS"
     printf 'HEX_PROFILE=%q\n' "$HEX_PROFILE"
     printf 'HEX_PROFILE_TG=%q\n' "$HEX_PROFILE_TG"
     printf 'PP_DEPTH=%q\n' "$PP_DEPTH"
@@ -1611,6 +1619,7 @@ write_run_config() {
     printf 'CTX=%q\n' "$CTX"
     printf 'AB_VAR=%q\n' "$AB_VAR"
     printf 'AB=%q\n' "$AB"
+    printf 'HEX_ENV=%q\n' "$HEX_ENV"
 
     printf 'DO_BUILD=%q\n' "$DO_BUILD"
     printf 'DO_DEPLOY=%q\n' "$DO_DEPLOY"
@@ -1646,7 +1655,7 @@ write_run_config() {
     env |
       LC_ALL=C sort |
       grep -E \
-        '^(ADB_SERIAL|AB|AB_VAR|CORES|SPLITS|UBATCH|KV_TYPE|KLD_REF|KLD_REF_KV|KLD_REF_ENV|PPL_UB|MODELS|REPS|PP_DEPTH|TG_DEPTH|CTX|COLLECT_MEMORY|MEMORY_INTERVAL|HEX_PROFILE|HEX_PROFILE_TG|TG_PROF_N|GGML_|LLAMA_|HEXAGON_|CDSP|ADSP_)=' \
+        '^(ADB_SERIAL|AB|AB_VAR|CORES|SPLITS|UBATCH|KV_TYPE|KLD_REF|KLD_REF_KV|KLD_REF_ENV|PPL_UB|MODELS|REPS|RUNS|PP_DEPTH|TG_DEPTH|CTX|COLLECT_MEMORY|MEMORY_INTERVAL|HEX_PROFILE|HEX_PROFILE_TG|TG_PROF_N|GGML_|LLAMA_|HEXAGON_|CDSP|ADSP_)=' \
       || true
 
     echo
@@ -2067,7 +2076,7 @@ run_matrix() {
   fi
   [ -n "$KV_TYPE" ] && say "kv type  : $KV_TYPE (-ctk/-ctv)"
   [ "$DO_KLD" = 1 ] && say "kld ref  : $KLD_REF$([ "$KLD_REF" = htp ] && echo " kv=${KLD_REF_KV:-f16} env=${KLD_REF_ENV:-none}")  ppl ub=${PPL_UB:-default}"
-  say "cores    : $CORES      splits: $SPLITS      ubatch: $UBATCH      reps: $REPS      $(if [ -n "$DEPTHS" ]; then
+  say "cores    : $CORES      splits: $SPLITS      ubatch: $UBATCH      reps: $REPS      runs: $RUNS      $(if [ -n "$DEPTHS" ]; then
 echo "depths: $DEPTHS (pp-depth=depth, tg-depth=depth+PP_TOKENS=$PP_TOKENS)"
 else
 echo "pp-depth: $PP_DEPTH      tg-depth: $TG_DEPTH"
@@ -2085,6 +2094,8 @@ fi)"
 
   # If no A/B var is configured, run the loop body once with a placeholder value.
   local ab_values="$AB"; [ -z "$AB_VAR" ] && ab_values="-"
+  local ab_round="$ab_values" r
+  for r in $(seq 2 "$RUNS"); do ab_values="$ab_values,$ab_round"; done
 
   local IFSB=$IFS
   for spec in $MODELS; do
@@ -2376,7 +2387,7 @@ summarise() {
     echo "- repo HEAD: \`$(cd "$REPO" && git rev-parse --short HEAD)\` (\`$(cd "$REPO" && git rev-parse --abbrev-ref HEAD)\`)"
     echo "- device binaries: \`${DEV_BUILD_INFO:-unknown}\`"
     echo "- date: $(date -Iseconds)"
-    echo "- reps: $REPS, ctx: $CTX, pp-depth: $PP_DEPTH, tg-depth: $TG_DEPTH, kv: ${KV_TYPE:-f16}"
+    echo "- reps: $REPS, runs: $RUNS, ctx: $CTX, pp-depth: $PP_DEPTH, tg-depth: $TG_DEPTH, kv: ${KV_TYPE:-f16}"
     if [ "$DO_KLD" = 1 ]; then echo "- kld ref: $KLD_REF$([ "$KLD_REF" = htp ] && echo " (kv ${KLD_REF_KV:-f16}${KLD_REF_ENV:+, $KLD_REF_ENV})"), ppl ctx $PPL_CTX, chunks $PPL_CHUNKS, ub ${PPL_UB:-default}"; fi
     echo "- split mode(s): $SPLITS (1-core rows always run as \"single\" — nothing to split)"
     if [ -n "$AB_VAR" ]; then echo "- A/B variable: \`$AB_VAR\` = $AB"; fi
